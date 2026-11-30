@@ -214,7 +214,12 @@ a:hover { color: var(--ink); }
   border-color: var(--sage);
 }
 
-.sidebar { position: sticky; top: 68px; }
+.sidebar {
+  position: sticky;
+  top: 68px;
+  display: flex;
+  flex-direction: column;
+}
 
 .widget {
   background: var(--card);
@@ -222,6 +227,12 @@ a:hover { color: var(--ink); }
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 20px;
+}
+
+#sidebar-cats-widget {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .widget-title {
@@ -268,7 +279,9 @@ a:hover { color: var(--ink); }
   line-height: 1.7;
 }
 
-.cat-list { list-style: none; }
+.cat-list {
+  list-style: none;
+}
 .cat-list li {
   padding: 8px 0;
   border-bottom: 1px dashed var(--line);
@@ -296,7 +309,37 @@ a:hover { color: var(--ink); }
   border-top: 1px solid var(--line);
 }
 
-/* ===== 側邊欄開放式：玩數獨＆關於 Sonia ===== */
+/* ===== 中間主欄：與上方文章同寬的卡片（玩數獨＆關於 Sonia） ===== */
+.main-feature-card {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.main-feature-card:hover {
+  box-shadow: 0 6px 24px rgba(0,0,0,0.05);
+}
+
+.feature-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.feature-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
 .sdk-open-body {
   display: flex;
   flex-direction: column;
@@ -305,9 +348,6 @@ a:hover { color: var(--ink); }
 .sdk-open-actions {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
-  width: 100%;
-  justify-content: flex-end;
 }
 .sdk-open-actions button {
   background: none;
@@ -315,8 +355,8 @@ a:hover { color: var(--ink); }
   border-radius: 8px;
   color: var(--text-mid);
   cursor: pointer;
-  padding: 4px 10px;
-  font-size: 12px;
+  padding: 5px 12px;
+  font-size: 12.5px;
   font-family: inherit;
   transition: all 0.15s;
 }
@@ -330,7 +370,7 @@ a:hover { color: var(--ink); }
   grid-template-columns: repeat(9, 1fr);
   gap: 0;
   width: 100%;
-  max-width: 240px;
+  max-width: 342px;
   aspect-ratio: 1;
   border: 2px solid var(--ink);
 }
@@ -340,7 +380,7 @@ a:hover { color: var(--ink); }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 17px;
   font-family: 'Cormorant Garamond', serif;
   font-weight: 500;
   cursor: pointer;
@@ -376,26 +416,26 @@ a:hover { color: var(--ink); }
 .sdk-numpad {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 16px;
   width: 100%;
-  max-width: 240px;
+  max-width: 342px;
 }
 .sdk-numpad button {
-  height: 30px;
-  border-radius: 7px;
+  height: 36px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--text);
   font-family: 'Cormorant Garamond', serif;
-  font-size: 15px;
+  font-size: 17px;
   cursor: pointer;
   transition: all 0.12s;
 }
 .sdk-numpad button:hover { background: var(--sage-lt); border-color: var(--sage); }
 .sdk-numpad button.erase {
   font-family: 'Noto Sans TC', sans-serif;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--text-mid);
 }
 .sdk-numpad button.completed {
@@ -405,36 +445,40 @@ a:hover { color: var(--ink); }
 
 .sdk-status {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-lt);
   text-align: center;
-  min-height: 18px;
+  min-height: 20px;
   transition: color 0.2s;
 }
 
 .ab-open-box {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 .ab-open-msg {
   background: var(--sage-bg);
   color: var(--ink);
-  padding: 12px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.75;
+  padding: 20px 24px;
+  border-radius: 12px;
+  font-family: 'Noto Serif TC', serif;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-align: center;
+  line-height: 1.7;
 }
 .ab-open-footer {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
 }
 .ab-open-footer button {
   background: var(--sage-bg);
   border: 1px solid var(--sage-lt);
   border-radius: 20px;
-  padding: 7px 16px;
-  font-size: 12.5px;
+  padding: 7px 18px;
+  font-size: 13px;
   font-family: inherit;
   color: var(--sage-dk);
   cursor: pointer;
@@ -451,7 +495,7 @@ a:hover { color: var(--ink); }
     grid-template-columns: 1fr;
     padding: 20px 16px 60px;
   }
-  .sidebar { position: static; }
+  .sidebar { position: static; margin-top: 0 !important; min-height: auto !important; }
   .site-nav { gap: 0; overflow-x: auto; justify-content: flex-start; }
   .site-nav a { padding: 12px 16px; white-space: nowrap; }
 }
@@ -492,7 +536,7 @@ a:hover { color: var(--ink); }
 
 <div class="site-wrap">
   <main class="main-col" id="posts-container">
-    <h2 class="section-title">最新文章</h2>
+    <h2 class="section-title" id="posts-heading">最新文章</h2>
 
     <article class="post-card" data-category="數獨筆記">
       <span class="post-category">數獨筆記</span>
@@ -529,7 +573,7 @@ a:hover { color: var(--ink); }
       <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
 
-    <article class="post-card" data-category="歷史隨筆">
+    <article class="post-card hidden-post" data-category="歷史隨筆">
       <span class="post-category">歷史隨筆</span>
       <h3 class="post-title"><a href="#">諸葛亮的北伐：明知不可為而為之？</a></h3>
       <div class="post-meta">2026 年 11 月 10 日　·　Sonia</div>
@@ -544,7 +588,7 @@ a:hover { color: var(--ink); }
       <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
 
-    <article class="post-card" data-category="靜思雜記">
+    <article class="post-card hidden-post" data-category="靜思雜記">
       <span class="post-category">靜思雜記</span>
       <h3 class="post-title"><a href="#">安靜是一種練習</a></h3>
       <div class="post-meta">2026 年 11 月 5 日　·　Sonia</div>
@@ -558,9 +602,36 @@ a:hover { color: var(--ink); }
       </div>
       <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
+
+    <section class="main-feature-card" id="sudoku-widget">
+      <div class="feature-head">
+        <h3 class="feature-title">玩數獨</h3>
+        <div class="sdk-open-actions">
+          <button type="button" id="sdk-new">新遊戲</button>
+          <button type="button" id="sdk-check">檢查</button>
+        </div>
+      </div>
+      <div class="sdk-open-body">
+        <div class="sdk-grid" id="sdk-grid"></div>
+        <div class="sdk-numpad" id="sdk-numpad"></div>
+        <div class="sdk-status" id="sdk-status"></div>
+      </div>
+    </section>
+
+    <section class="main-feature-card" id="about-widget">
+      <div class="feature-head">
+        <h3 class="feature-title">關於 Sonia</h3>
+      </div>
+      <div class="ab-open-box">
+        <div class="ab-open-msg" id="ab-open-text"></div>
+        <div class="ab-open-footer">
+          <button type="button" id="ab-next">🔄 再來一則</button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <aside class="sidebar">
+  <aside class="sidebar" id="site-sidebar">
     <div class="widget">
       <div class="profile-avatar">
         <img src="sonia-avatar.png" alt="Sonia 頭像">
@@ -569,36 +640,13 @@ a:hover { color: var(--ink); }
       <p class="profile-desc">排除雜訊，安靜思考。</p>
     </div>
 
-    <div class="widget">
+    <div class="widget" id="sidebar-cats-widget">
       <h3 class="widget-title">文章分類</h3>
       <ul class="cat-list" id="sidebar-cats">
         <li><a href="#" data-filter="數獨筆記">數獨筆記</a><span class="cat-count" data-cat-count="數獨筆記">2</span></li>
         <li><a href="#" data-filter="歷史隨筆">歷史隨筆</a><span class="cat-count" data-cat-count="歷史隨筆">1</span></li>
         <li><a href="#" data-filter="靜思雜記">靜思雜記</a><span class="cat-count" data-cat-count="靜思雜記">1</span></li>
       </ul>
-    </div>
-
-    <div class="widget" id="sudoku-widget">
-      <h3 class="widget-title">玩數獨</h3>
-      <div class="sdk-open-body">
-        <div class="sdk-open-actions">
-          <button type="button" id="sdk-new">新遊戲</button>
-          <button type="button" id="sdk-check">檢查</button>
-        </div>
-        <div class="sdk-grid" id="sdk-grid"></div>
-        <div class="sdk-numpad" id="sdk-numpad"></div>
-        <div class="sdk-status" id="sdk-status"></div>
-      </div>
-    </div>
-
-    <div class="widget" id="about-widget">
-      <h3 class="widget-title">關於 Sonia</h3>
-      <div class="ab-open-box">
-        <div class="ab-open-msg" id="ab-open-text"></div>
-        <div class="ab-open-footer">
-          <button type="button" id="ab-next">🔄 再來一則</button>
-        </div>
-      </div>
     </div>
   </aside>
 </div>
@@ -871,44 +919,65 @@ a:hover { color: var(--ink); }
   newGame();
 })();
 
-// ===== 關於 Sonia 小問答（開放式側邊欄，純前端寫死內容，完全免費） =====
+// ===== 關於 Sonia（僅保留標題，4 則隨機切換） =====
 (function () {
   var textEl = document.getElementById('ab-open-text');
   var nextBtn = document.getElementById('ab-next');
   if (!textEl || !nextBtn) return;
 
-  var facts = [
-    { q: 'Sonia 喜歡安靜', a: '我偏好安靜的環境。吵雜的地方會讓我沒辦法好好思考，所以大部分時間我都喜歡待在安靜的角落，一個人看書、解數獨，或是把腦子裡的想法慢慢整理成文字。' },
-    { q: 'Sonia 喜歡吃酸的水果', a: '我特別喜歡酸的水果，像是檸檬、百香果、青芒果這種會讓人皺眉的酸，吃起來反而覺得很提神，比甜的水果更合我的口味。' },
-    { q: 'Sonia 喜歡有責任感的人', a: '我很欣賞有責任感的人。說到做到、對自己說過的話負責，這種特質在我心裡的份量，遠比聰明或有趣更重要。' },
-    { q: 'Sonia 討厭吵嘈的聲音', a: '我對吵雜的聲音比較敏感，尤其是那種突如其來、沒有規律的噪音，會讓我很難專心，所以平常會盡量待在安靜的空間裡。' },
-    { q: 'Sonia 討厭戀愛腦', a: '我不太能理解那種談戀愛就失去自己判斷力的狀態。喜歡一個人是一回事，但把生活重心全部押在對方身上，我覺得不是一段健康關係該有的樣子。' }
+  var titles = [
+    '欣賞有責任感的人',
+    '偏好安靜的環境',
+    '不喜歡戀愛腦',
+    '喜歡酸的水果'
   ];
 
   var lastIndex = -1;
 
   function pickIndex() {
-    if (facts.length === 1) return 0;
+    if (titles.length === 1) return 0;
     var idx;
     do {
-      idx = Math.floor(Math.random() * facts.length);
+      idx = Math.floor(Math.random() * titles.length);
     } while (idx === lastIndex);
     return idx;
   }
 
-  function showRandomFact() {
+  function showRandomTitle() {
     var idx = pickIndex();
     lastIndex = idx;
-    textEl.textContent = facts[idx].a;
+    textEl.textContent = titles[idx];
   }
 
-  nextBtn.addEventListener('click', showRandomFact);
-  showRandomFact();
+  nextBtn.addEventListener('click', showRandomTitle);
+  showRandomTitle();
 })();
 
-// ===== 全站文章「繼續閱讀」展開/收合 + 分類篩選 + 自動統計分類篇數 =====
+// ===== 同步右側邊欄頂部與第一篇文章齊平、底部與左側文章區塊同高 =====
+function syncSidebarWithPosts() {
+  var sidebar = document.getElementById('site-sidebar');
+  var firstCard = document.querySelector('#posts-container .post-card:not(.hidden-post)');
+  var visibleCards = document.querySelectorAll('#posts-container .post-card:not(.hidden-post)');
+  if (!sidebar || !firstCard || !visibleCards.length) return;
+
+  if (window.innerWidth <= 768) {
+    sidebar.style.marginTop = '';
+    sidebar.style.minHeight = '';
+    return;
+  }
+
+  var lastCard = visibleCards[visibleCards.length - 1];
+  var topOffset = firstCard.offsetTop;
+  var postsSpanHeight = (lastCard.offsetTop + lastCard.offsetHeight) - topOffset;
+
+  sidebar.style.marginTop = topOffset + 'px';
+  sidebar.style.minHeight = postsSpanHeight + 'px';
+}
+
+// ===== 全站文章「繼續閱讀」展開/收合 + 分類篩選（首頁預設顯示最新 2 篇） + 自動統計分類篇數 =====
 (function () {
   var cards = document.querySelectorAll('#posts-container .post-card');
+  var heading = document.getElementById('posts-heading');
 
   cards.forEach(function (card) {
     var btn = card.querySelector('.read-toggle');
@@ -922,6 +991,7 @@ a:hover { color: var(--ink); }
       full.classList.toggle('open', !expanded);
       preview.style.display = expanded ? '' : 'none';
       btn.textContent = expanded ? '繼續閱讀 →' : '收起文章 ↑';
+      syncSidebarWithPosts();
     });
   });
 
@@ -939,13 +1009,22 @@ a:hover { color: var(--ink); }
   var sideLinks = document.querySelectorAll('#sidebar-cats a');
 
   function filterPosts(cat) {
-    cards.forEach(function (card) {
-      var match = (cat === 'all') || (card.getAttribute('data-category') === cat);
-      card.classList.toggle('hidden-post', !match);
-    });
+    if (cat === 'all') {
+      if (heading) heading.textContent = '最新文章';
+      cards.forEach(function (card, idx) {
+        card.classList.toggle('hidden-post', idx >= 2);
+      });
+    } else {
+      if (heading) heading.textContent = cat;
+      cards.forEach(function (card) {
+        var match = card.getAttribute('data-category') === cat;
+        card.classList.toggle('hidden-post', !match);
+      });
+    }
     navLinks.forEach(function (a) {
       a.classList.toggle('active', a.getAttribute('data-filter') === cat);
     });
+    syncSidebarWithPosts();
   }
 
   navLinks.forEach(function (a) {
@@ -960,6 +1039,13 @@ a:hover { color: var(--ink); }
       filterPosts(a.getAttribute('data-filter'));
     });
   });
+
+  window.addEventListener('resize', syncSidebarWithPosts);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncSidebarWithPosts);
+  }
+
+  filterPosts('all');
 })();
 </script>
 
