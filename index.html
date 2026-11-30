@@ -159,6 +159,7 @@ a:hover { color: var(--ink); }
   box-shadow: 0 6px 24px rgba(0,0,0,0.05);
   transform: translateY(-1px);
 }
+.post-card.hidden-post { display: none; }
 
 .post-category {
   display: inline-block;
@@ -200,9 +201,12 @@ a:hover { color: var(--ink); }
   margin-top: 14px;
   font-size: 13px;
   color: var(--sage-dk);
+  background: transparent;
   border: 1px solid var(--sage-lt);
   padding: 5px 16px;
   border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
   transition: all 0.15s;
 }
 .post-more:hover {
@@ -232,14 +236,21 @@ a:hover { color: var(--ink); }
 }
 
 .profile-avatar {
-  width: 72px; height: 72px;
+  width: 96px; height: 96px;
   border-radius: 50%;
   background: var(--sage-lt);
+  border: 2px solid var(--warm-lt);
   margin: 0 auto 14px;
+  overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 28px;
-  color: var(--sage-dk);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+}
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
 }
 
 .profile-name {
@@ -504,8 +515,6 @@ a:hover { color: var(--ink); }
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 20px 20px;
   border-top: 1px solid var(--line);
-}
-.ab-options {
   justify-content: center;
 }
 .ab-options button {
@@ -542,22 +551,21 @@ a:hover { color: var(--ink); }
   .sdk-cell { font-size: 14px; }
 }
 
-/* ===== 新文章：三行摘要＋繼續閱讀 ===== */
-.post-excerpt.sudoku-preview {
+/* ===== 文章：三行摘要＋繼續閱讀 ===== */
+.post-excerpt.post-preview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-.sudoku-full-text { display: none; }
-.sudoku-full-text.open { display: block; }
-.sudoku-full-text p {
+.post-full-text { display: none; }
+.post-full-text.open { display: block; }
+.post-full-text p {
   font-size: 14px;
   color: var(--text-mid);
   line-height: 1.9;
   margin: 0 0 12px;
 }
-
 </style>
 </head>
 <body>
@@ -570,25 +578,26 @@ a:hover { color: var(--ink); }
   </p>
 </header>
 
-<nav class="site-nav">
-  <a href="#" class="active">全部文章</a>
-  <a href="#">數獨筆記</a>
-  <a href="#">歷史隨筆</a>
-  <a href="#">靜思雜記</a>
+<nav class="site-nav" id="site-nav">
+  <a href="#" class="active" data-filter="all">全部文章</a>
+  <a href="#" data-filter="數獨筆記">數獨筆記</a>
+  <a href="#" data-filter="歷史隨筆">歷史隨筆</a>
+  <a href="#" data-filter="靜思雜記">靜思雜記</a>
 </nav>
 
 <div class="site-wrap">
-  <main class="main-col">
+  <main class="main-col" id="posts-container">
     <h2 class="section-title">最新文章</h2>
 
-    <article class="post-card">
+    <article class="post-card" data-category="數獨筆記">
       <span class="post-category">數獨筆記</span>
       <h3 class="post-title"><a href="#">有時候，解題不是尋找答案，而是排除不可能</a></h3>
       <div class="post-meta">2026 年 11 月 30 日　·　Sonia</div>
-      <p class="post-excerpt sudoku-preview" id="sudoku-preview-20261130">
+      <p class="post-excerpt post-preview">
         做數獨時，我一直覺得有趣的地方，不完全是找到答案的那一刻，而是那些看起來毫無進展的過程。一個空格有九種可能，乍看之下什麼都能填。但當我開始檢查同一列、同一行，以及所在的九宮格後，有些數字便會逐漸被排除⋯⋯
       </p>
-      <div class="sudoku-full-text" id="sudoku-full-20261130">
+      <div class="post-full-text">
+        <p>做數獨時，我一直覺得有趣的地方，不完全是找到答案的那一刻，而是那些看起來毫無進展的過程。一個空格有九種可能，乍看之下什麼都能填。但當我開始檢查同一列、同一行，以及所在的九宮格後，有些數字便會逐漸被排除。</p>
         <p>這讓我想到，解題時最容易犯的錯，可能就是太急著填入一個答案。</p>
         <p>當某個數字看起來很合理，我們往往會想立刻把它放進去。但如果沒有足夠的條件支持，這個看似合理的選擇，反而可能讓後面的推理變得更加困難。因為一旦填錯，接下來每一步都可能建立在錯誤的前提上。</p>
         <p>所以，比起急著找出答案，我現在更傾向先看看有哪些答案不可能。</p>
@@ -597,53 +606,70 @@ a:hover { color: var(--ink); }
         <p>數獨讓我慢慢理解，判斷不一定要來自直覺，也不一定要靠快速反應。把已知的條件整理好，排除不合理的選項，剩下的事情或許就會清楚一些。</p>
         <p>至少在解數獨時，我不需要急著證明自己是對的。我只需要確認，那個答案真的沒有其他可能。</p>
       </div>
-      <button type="button" class="post-more sudoku-read-toggle" aria-expanded="false" aria-controls="sudoku-full-20261130" data-preview="sudoku-preview-20261130">繼續閱讀 →</button>
+      <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
 
-    <article class="post-card">
+    <article class="post-card" data-category="數獨筆記">
       <span class="post-category">數獨筆記</span>
       <h3 class="post-title"><a href="#">排除法的第一課：從一個空格開始</a></h3>
       <div class="post-meta">2026 年 11 月 22 日　·　Sonia</div>
-      <p class="post-excerpt">
+      <p class="post-excerpt post-preview">
         數獨最基本的技巧不是猜，而是排除。當你面對一個空格，不必急著填入答案，而是先問自己：這裡「不可能」是什麼？把不可能的選項一個一個劃掉，剩下的就是答案⋯⋯
       </p>
-      <a href="#" class="post-more">繼續閱讀 →</a>
+      <div class="post-full-text">
+        <p>數獨最基本的技巧不是猜，而是排除。當你面對一個空格，不必急著填入答案，而是先問自己：這裡「不可能」是什麼？把不可能的選項一個一個劃掉，剩下的就是答案。</p>
+        <p>剛開始練習時，人總想一眼看穿整張盤面，結果視線在八十一個格子里來回跳動，反而什麼線索都抓不住。後來才發現，把注意力縮到單一宮格或單一數字上，依序檢查每一列與每一行的交叉限制，進度反而穩得多。</p>
+        <p>排除法教會我的第一件事，是接受「每次只推進一格」的節奏——只要每一步都有依據，盤面自然會在後面慢慢鬆動。</p>
+      </div>
+      <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
 
-    <article class="post-card">
+    <article class="post-card" data-category="歷史隨筆">
       <span class="post-category">歷史隨筆</span>
       <h3 class="post-title"><a href="#">諸葛亮的北伐：明知不可為而為之？</a></h3>
       <div class="post-meta">2026 年 11 月 10 日　·　Sonia</div>
-      <p class="post-excerpt">
+      <p class="post-excerpt post-preview">
         從軍事角度來看，蜀漢北伐幾乎注定失敗——兵少糧缺、地勢遙遠。但諸葛亮依然六出祁山。這到底是戰略上的固執，還是政治上不得不走的棋？重新讀《出師表》，或許能找到另一種答案⋯⋯
       </p>
-      <a href="#" class="post-more">繼續閱讀 →</a>
+      <div class="post-full-text">
+        <p>從軍事角度來看，蜀漢北伐幾乎注定失敗——兵少糧缺、地勢遙遠。但諸葛亮依然屢次出師。這到底是戰略上的固執，還是政治上不得不走的棋？重新讀《出師表》，或許能找到另一種答案。</p>
+        <p>夷陵之戰後，蜀漢國力大損，益州本土士族與荊州外來集團之間始終存在張力。對當時的蜀漢政權而言，「興復漢室」不只是口號，更是維繫政權正當性與內部向心力的核心共識。</p>
+        <p>若完全退守巴蜀、不問中原，內部矛盾反而會更快浮上檯面。以攻代守，在有限的國力下爭取主動權，或許正是諸葛亮在現實條件裡算出的唯一解。</p>
+      </div>
+      <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
 
-    <article class="post-card">
+    <article class="post-card" data-category="靜思雜記">
       <span class="post-category">靜思雜記</span>
       <h3 class="post-title"><a href="#">安靜是一種練習</a></h3>
       <div class="post-meta">2026 年 11 月 5 日　·　Sonia</div>
-      <p class="post-excerpt">
+      <p class="post-excerpt post-preview">
         我們活在一個不斷被通知、被打斷的時代。安靜不是天生的能力，它更像是一種需要刻意練習的技能。試著每天給自己十五分鐘，什麼都不做，只是坐著，看看會發生什麼⋯⋯
       </p>
-      <a href="#" class="post-more">繼續閱讀 →</a>
+      <div class="post-full-text">
+        <p>我們活在一個不斷被通知、被打斷的時代。安靜不是天生的能力，它更像是一種需要刻意練習的技能。試著每天給自己十五分鐘，什麼都不做，只是坐著，看看會發生什麼。</p>
+        <p>剛開始把手機調成靜音、離開螢幕時，腦袋裡反而會湧出更多雜念——還沒回的訊息、明天要處理的待辦事項、剛剛某句話的意思。這些念頭原本一直都在，只是平常被外界的聲音蓋住了。</p>
+        <p>給自己一段不被打擾的空白，並不是逃避生活，而是讓心裡的雜質慢慢沉澱下來，分清楚哪些事真的重要，哪些只是暫時的喧囂。</p>
+      </div>
+      <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
     </article>
   </main>
 
   <aside class="sidebar">
     <div class="widget">
-      <div class="profile-avatar">S</div>
+      <div class="profile-avatar">
+        <img src="sonia-avatar.png" alt="Sonia 頭像">
+      </div>
       <div class="profile-name">Sonia</div>
       <p class="profile-desc">排除雜訊，安靜思考。</p>
     </div>
 
     <div class="widget">
       <h3 class="widget-title">文章分類</h3>
-      <ul class="cat-list">
-        <li><a href="#">數獨筆記</a><span class="cat-count">2</span></li>
-        <li><a href="#">歷史隨筆</a><span class="cat-count">1</span></li>
-        <li><a href="#">靜思雜記</a><span class="cat-count">1</span></li>
+      <ul class="cat-list" id="sidebar-cats">
+        <li><a href="#" data-filter="數獨筆記">數獨筆記</a><span class="cat-count" data-cat-count="數獨筆記">2</span></li>
+        <li><a href="#" data-filter="歷史隨筆">歷史隨筆</a><span class="cat-count" data-cat-count="歷史隨筆">1</span></li>
+        <li><a href="#" data-filter="靜思雜記">靜思雜記</a><span class="cat-count" data-cat-count="靜思雜記">1</span></li>
       </ul>
     </div>
 
@@ -979,7 +1005,6 @@ a:hover { color: var(--ink); }
   var logEl = document.getElementById('ab-log');
   var nextBtn = document.getElementById('ab-next');
 
-  // 在這裡修改內容即可，不需要碰其他地方。q 只是給自己看的標籤，畫面上不會顯示。
   var facts = [
     { q: 'Sonia 喜歡安靜', a: '我偏好安靜的環境。吵雜的地方會讓我沒辦法好好思考，所以大部分時間我都喜歡待在安靜的角落，一個人看書、解數獨，或是把腦子裡的想法慢慢整理成文字。' },
     { q: 'Sonia 喜歡吃酸的水果', a: '我特別喜歡酸的水果，像是檸檬、百香果、青芒果這種會讓人皺眉的酸，吃起來反而覺得很提神，比甜的水果更合我的口味。' },
@@ -1017,21 +1042,63 @@ a:hover { color: var(--ink); }
   aboutClose.addEventListener('click', function () { aboutPanel.classList.remove('open'); });
   nextBtn.addEventListener('click', showRandomFact);
 })();
-</script>
 
-<script>
-// 新文章「繼續閱讀」展開/收合
+// ===== 全站文章「繼續閱讀」展開/收合 + 分類篩選 + 自動統計分類篇數 =====
 (function () {
-  var toggle = document.querySelector('.sudoku-read-toggle');
-  if (!toggle) return;
-  var fullText = document.getElementById(toggle.getAttribute('aria-controls'));
-  var preview = document.getElementById(toggle.dataset.preview);
-  toggle.addEventListener('click', function () {
-    var expanded = toggle.getAttribute('aria-expanded') === 'true';
-    toggle.setAttribute('aria-expanded', String(!expanded));
-    fullText.classList.toggle('open', !expanded);
-    preview.style.display = expanded ? '' : 'none';
-    toggle.textContent = expanded ? '繼續閱讀 →' : '收起文章 ↑';
+  var cards = document.querySelectorAll('#posts-container .post-card');
+
+  // 1. 繼續閱讀展開／收合
+  cards.forEach(function (card) {
+    var btn = card.querySelector('.read-toggle');
+    var preview = card.querySelector('.post-preview');
+    var full = card.querySelector('.post-full-text');
+    if (!btn || !preview || !full) return;
+
+    btn.addEventListener('click', function () {
+      var expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+      full.classList.toggle('open', !expanded);
+      preview.style.display = expanded ? '' : 'none';
+      btn.textContent = expanded ? '繼續閱讀 →' : '收起文章 ↑';
+    });
+  });
+
+  // 2. 自動計算側邊欄各分類篇數
+  var counts = { '數獨筆記': 0, '歷史隨筆': 0, '靜思雜記': 0 };
+  cards.forEach(function (card) {
+    var cat = card.getAttribute('data-category');
+    if (counts.hasOwnProperty(cat)) counts[cat]++;
+  });
+  Object.keys(counts).forEach(function (cat) {
+    var badge = document.querySelector('[data-cat-count="' + cat + '"]');
+    if (badge) badge.textContent = String(counts[cat]);
+  });
+
+  // 3. 導覽列與側邊欄分類篩選
+  var navLinks = document.querySelectorAll('#site-nav a');
+  var sideLinks = document.querySelectorAll('#sidebar-cats a');
+
+  function filterPosts(cat) {
+    cards.forEach(function (card) {
+      var match = (cat === 'all') || (card.getAttribute('data-category') === cat);
+      card.classList.toggle('hidden-post', !match);
+    });
+    navLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-filter') === cat);
+    });
+  }
+
+  navLinks.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      filterPosts(a.getAttribute('data-filter'));
+    });
+  });
+  sideLinks.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      filterPosts(a.getAttribute('data-filter'));
+    });
   });
 })();
 </script>
