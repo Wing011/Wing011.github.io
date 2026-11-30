@@ -296,81 +296,51 @@ a:hover { color: var(--ink); }
   border-top: 1px solid var(--line);
 }
 
-#sudoku-btn {
-  position: fixed;
-  bottom: 28px; right: 28px;
-  z-index: 900;
-  width: 54px; height: 54px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-#sudoku-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(0,0,0,0.1);
-}
-#sudoku-btn svg { width: 24px; height: 24px; }
-
-#sudoku-panel {
-  position: fixed;
-  bottom: 92px; right: 28px;
-  z-index: 900;
-  width: 370px;
-  max-width: calc(100vw - 40px);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.08);
-  display: none;
+/* ===== 側邊欄開放式：玩數獨＆關於 Sonia ===== */
+.sdk-open-body {
+  display: flex;
   flex-direction: column;
-  overflow: hidden;
-  animation: panelIn 0.3s ease;
+  align-items: center;
 }
-#sudoku-panel.open { display: flex; }
-
-@keyframes panelIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+.sdk-open-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  width: 100%;
+  justify-content: flex-end;
 }
-
-.sdk-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.sdk-head span {
-  font-family: 'Noto Serif TC', serif;
-  font-size: 15px; font-weight: 400;
-  color: var(--ink); letter-spacing: 0.04em;
-}
-.sdk-head-btns { display: flex; gap: 6px; }
-.sdk-head-btns button {
-  background: none; border: 1px solid var(--line); border-radius: 8px;
-  color: var(--text-mid); cursor: pointer;
-  padding: 5px 10px; font-size: 12px; font-family: inherit;
+.sdk-open-actions button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text-mid);
+  cursor: pointer;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-family: inherit;
   transition: all 0.15s;
 }
-.sdk-head-btns button:hover { background: var(--bg-alt); color: var(--ink); }
-
-.sdk-body { padding: 20px; display: flex; flex-direction: column; align-items: center; }
+.sdk-open-actions button:hover {
+  background: var(--bg-alt);
+  color: var(--ink);
+}
 
 .sdk-grid {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   gap: 0;
-  width: 100%; max-width: 324px;
+  width: 100%;
+  max-width: 240px;
   aspect-ratio: 1;
   border: 2px solid var(--ink);
 }
 
 .sdk-cell {
   aspect-ratio: 1;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
   font-family: 'Cormorant Garamond', serif;
   font-weight: 500;
   cursor: pointer;
@@ -382,8 +352,8 @@ a:hover { color: var(--ink); }
 }
 .sdk-cell:hover { background: var(--bg); }
 .sdk-cell.selected { background: var(--sage-lt); }
-.sdk-cell.fixed { color: var(--ink); font-weight: 500; cursor: default; }
-.sdk-cell.user-input { color: var(--sage-dk); }
+.sdk-cell.fixed { color: var(--ink); font-weight: 600; cursor: default; }
+.sdk-cell.user-input { color: var(--sage-dk); font-weight: 500; }
 .sdk-cell.error { color: var(--error); background: var(--error-bg); }
 .sdk-cell.conflict-flash {
   animation: conflictShake 0.4s ease;
@@ -404,19 +374,29 @@ a:hover { color: var(--ink); }
 }
 
 .sdk-numpad {
-  display: flex; gap: 6px; margin-top: 16px;
-  flex-wrap: wrap; justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-top: 12px;
+  width: 100%;
+  max-width: 240px;
 }
 .sdk-numpad button {
-  width: 32px; height: 36px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--card);
-  color: var(--text); font-family: 'Cormorant Garamond', serif;
-  font-size: 16px; cursor: pointer; transition: all 0.12s;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.12s;
 }
 .sdk-numpad button:hover { background: var(--sage-lt); border-color: var(--sage); }
 .sdk-numpad button.erase {
   font-family: 'Noto Sans TC', sans-serif;
-  font-size: 12px; width: auto; padding: 0 10px; color: var(--text-mid);
+  font-size: 11.5px;
+  color: var(--text-mid);
 }
 .sdk-numpad button.completed {
   opacity: 0.35;
@@ -424,113 +404,43 @@ a:hover { color: var(--ink); }
 }
 
 .sdk-status {
-  margin-top: 14px; font-size: 13px;
-  color: var(--text-lt); text-align: center; min-height: 20px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-lt);
+  text-align: center;
+  min-height: 18px;
   transition: color 0.2s;
 }
 
-/* ===== 關於 Sonia 小問答機器人（純前端，無需任何 API） ===== */
-#about-btn {
-  position: fixed;
-  bottom: 28px; left: 28px;
-  z-index: 900;
-  width: 54px; height: 54px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-#about-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(0,0,0,0.1);
-}
-#about-btn svg { width: 24px; height: 24px; color: var(--sage-dk); }
-
-#about-panel {
-  position: fixed;
-  bottom: 92px; left: 28px;
-  z-index: 900;
-  width: 330px;
-  max-width: calc(100vw - 40px);
-  max-height: 70vh;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.08);
-  display: none;
+.ab-open-box {
+  display: flex;
   flex-direction: column;
-  overflow: hidden;
-  animation: panelIn 0.3s ease;
+  gap: 12px;
 }
-#about-panel.open { display: flex; }
-
-.ab-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.ab-head span {
-  font-family: 'Noto Serif TC', serif;
-  font-size: 15px; font-weight: 400;
-  color: var(--ink); letter-spacing: 0.04em;
-}
-.ab-head button {
-  background: none; border: 1px solid var(--line); border-radius: 8px;
-  color: var(--text-mid); cursor: pointer;
-  padding: 5px 10px; font-size: 12px; font-family: inherit;
-  transition: all 0.15s;
-}
-.ab-head button:hover { background: var(--bg-alt); color: var(--ink); }
-
-.ab-log {
-  padding: 16px 20px 6px;
-  overflow-y: auto;
-  display: flex; flex-direction: column; gap: 10px;
-  flex: 1;
-}
-.ab-msg {
-  max-width: 85%;
-  padding: 9px 13px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  line-height: 1.7;
-}
-.ab-msg.bot {
+.ab-open-msg {
   background: var(--sage-bg);
   color: var(--ink);
-  align-self: flex-start;
-  border-bottom-left-radius: 3px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.75;
 }
-.ab-msg.user {
-  background: var(--warm-lt);
-  color: var(--ink);
-  align-self: flex-end;
-  border-bottom-right-radius: 3px;
-}
-
-.ab-options {
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 10px 20px 20px;
-  border-top: 1px solid var(--line);
+.ab-open-footer {
+  display: flex;
   justify-content: center;
 }
-.ab-options button {
-  text-align: center;
+.ab-open-footer button {
   background: var(--sage-bg);
   border: 1px solid var(--sage-lt);
   border-radius: 20px;
-  padding: 9px 18px;
-  font-size: 13px;
+  padding: 7px 16px;
+  font-size: 12.5px;
   font-family: inherit;
   color: var(--sage-dk);
   cursor: pointer;
   transition: all 0.15s;
-  align-self: center;
 }
-.ab-options button:hover {
+.ab-open-footer button:hover {
   background: var(--sage-lt);
   border-color: var(--sage);
   color: var(--ink);
@@ -539,16 +449,11 @@ a:hover { color: var(--ink); }
 @media (max-width: 768px) {
   .site-wrap {
     grid-template-columns: 1fr;
-    padding: 20px 16px 80px;
+    padding: 20px 16px 60px;
   }
   .sidebar { position: static; }
   .site-nav { gap: 0; overflow-x: auto; justify-content: flex-start; }
   .site-nav a { padding: 12px 16px; white-space: nowrap; }
-  #sudoku-panel { right: 8px; bottom: 80px; width: calc(100vw - 16px); }
-  #sudoku-btn { right: 16px; bottom: 16px; }
-  #about-panel { left: 8px; bottom: 80px; width: calc(100vw - 16px); }
-  #about-btn { left: 16px; bottom: 16px; }
-  .sdk-cell { font-size: 14px; }
 }
 
 /* ===== 文章：三行摘要＋繼續閱讀 ===== */
@@ -673,70 +578,35 @@ a:hover { color: var(--ink); }
       </ul>
     </div>
 
-    <div class="widget">
-      <h3 class="widget-title">關於這裡</h3>
-      <p style="font-size:13px; color:#6B6460; line-height:1.8;">
-        這是一個安靜的角落，紀錄數獨中的邏輯、歷史裡的選擇，以及生活中那些值得慢慢想的事。
-      </p>
+    <div class="widget" id="sudoku-widget">
+      <h3 class="widget-title">玩數獨</h3>
+      <div class="sdk-open-body">
+        <div class="sdk-open-actions">
+          <button type="button" id="sdk-new">新遊戲</button>
+          <button type="button" id="sdk-check">檢查</button>
+        </div>
+        <div class="sdk-grid" id="sdk-grid"></div>
+        <div class="sdk-numpad" id="sdk-numpad"></div>
+        <div class="sdk-status" id="sdk-status"></div>
+      </div>
+    </div>
+
+    <div class="widget" id="about-widget">
+      <h3 class="widget-title">關於 Sonia</h3>
+      <div class="ab-open-box">
+        <div class="ab-open-msg" id="ab-open-text"></div>
+        <div class="ab-open-footer">
+          <button type="button" id="ab-next">🔄 再來一則</button>
+        </div>
+      </div>
     </div>
   </aside>
 </div>
 
 <footer class="site-footer">© 2026 Sonia · 安靜的思考</footer>
 
-<button id="sudoku-btn" aria-label="數獨遊戲" title="數獨小遊戲">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="3" width="18" height="18" rx="2"/>
-    <line x1="9" y1="3" x2="9" y2="21"/>
-    <line x1="15" y1="3" x2="15" y2="21"/>
-    <line x1="3" y1="9" x2="21" y2="9"/>
-    <line x1="3" y1="15" x2="21" y2="15"/>
-  </svg>
-</button>
-
-<div id="sudoku-panel">
-  <div class="sdk-head">
-    <span>數　獨</span>
-    <div class="sdk-head-btns">
-      <button id="sdk-new">新遊戲</button>
-      <button id="sdk-check">檢查</button>
-      <button id="sdk-close">✕</button>
-    </div>
-  </div>
-  <div class="sdk-body">
-    <div class="sdk-grid" id="sdk-grid"></div>
-    <div class="sdk-numpad" id="sdk-numpad"></div>
-    <div class="sdk-status" id="sdk-status"></div>
-  </div>
-</div>
-
-<!-- ===== 關於 Sonia 小問答機器人 ===== -->
-<button id="about-btn" aria-label="關於 Sonia" title="想認識 Sonia 嗎？">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="8" r="4"/>
-    <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
-  </svg>
-</button>
-
-<div id="about-panel">
-  <div class="ab-head">
-    <span>關於 Sonia</span>
-    <button id="ab-close">✕</button>
-  </div>
-  <div class="ab-log" id="ab-log"></div>
-  <div class="ab-options">
-    <button id="ab-next">🔄 再來一則</button>
-  </div>
-</div>
-
 <script>
 (function () {
-  var btn = document.getElementById('sudoku-btn');
-  var panel = document.getElementById('sudoku-panel');
-  var closeBtn = document.getElementById('sdk-close');
-  btn.addEventListener('click', function () { panel.classList.toggle('open'); });
-  closeBtn.addEventListener('click', function () { panel.classList.remove('open'); });
-
   var board, solution, fixed, selectedCell = null;
 
   function shuffle(arr) {
@@ -854,6 +724,7 @@ a:hover { color: var(--ink); }
     numpadEl.innerHTML = '';
     for (var n = 1; n <= 9; n++) {
       var b = document.createElement('button');
+      b.type = 'button';
       b.textContent = n;
       b.dataset.num = n;
       (function (n) {
@@ -862,6 +733,7 @@ a:hover { color: var(--ink); }
       numpadEl.appendChild(b);
     }
     var eraseBtn = document.createElement('button');
+    eraseBtn.type = 'button';
     eraseBtn.textContent = '清除';
     eraseBtn.className = 'erase';
     eraseBtn.addEventListener('click', function () { placeNumber(0); });
@@ -981,7 +853,9 @@ a:hover { color: var(--ink); }
   }
 
   document.addEventListener('keydown', function (e) {
-    if (!selectedCell || !panel.classList.contains('open')) return;
+    if (!selectedCell) return;
+    var activeTag = document.activeElement && document.activeElement.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
     var key = e.key;
     if (key >= '1' && key <= '9') placeNumber(+key);
     else if (key === 'Backspace' || key === 'Delete' || key === '0') placeNumber(0);
@@ -997,13 +871,11 @@ a:hover { color: var(--ink); }
   newGame();
 })();
 
-// ===== 關於 Sonia 小問答機器人（純前端寫死內容，沒有接任何 API，完全免費） =====
+// ===== 關於 Sonia 小問答（開放式側邊欄，純前端寫死內容，完全免費） =====
 (function () {
-  var aboutBtn = document.getElementById('about-btn');
-  var aboutPanel = document.getElementById('about-panel');
-  var aboutClose = document.getElementById('ab-close');
-  var logEl = document.getElementById('ab-log');
+  var textEl = document.getElementById('ab-open-text');
   var nextBtn = document.getElementById('ab-next');
+  if (!textEl || !nextBtn) return;
 
   var facts = [
     { q: 'Sonia 喜歡安靜', a: '我偏好安靜的環境。吵雜的地方會讓我沒辦法好好思考，所以大部分時間我都喜歡待在安靜的角落，一個人看書、解數獨，或是把腦子裡的想法慢慢整理成文字。' },
@@ -1027,27 +899,17 @@ a:hover { color: var(--ink); }
   function showRandomFact() {
     var idx = pickIndex();
     lastIndex = idx;
-    logEl.innerHTML = '';
-    var d = document.createElement('div');
-    d.className = 'ab-msg bot';
-    d.textContent = facts[idx].a;
-    logEl.appendChild(d);
+    textEl.textContent = facts[idx].a;
   }
 
-  aboutBtn.addEventListener('click', function () {
-    var wasOpen = aboutPanel.classList.contains('open');
-    aboutPanel.classList.toggle('open');
-    if (!wasOpen) showRandomFact();
-  });
-  aboutClose.addEventListener('click', function () { aboutPanel.classList.remove('open'); });
   nextBtn.addEventListener('click', showRandomFact);
+  showRandomFact();
 })();
 
 // ===== 全站文章「繼續閱讀」展開/收合 + 分類篩選 + 自動統計分類篇數 =====
 (function () {
   var cards = document.querySelectorAll('#posts-container .post-card');
 
-  // 1. 繼續閱讀展開／收合
   cards.forEach(function (card) {
     var btn = card.querySelector('.read-toggle');
     var preview = card.querySelector('.post-preview');
@@ -1063,7 +925,6 @@ a:hover { color: var(--ink); }
     });
   });
 
-  // 2. 自動計算側邊欄各分類篇數
   var counts = { '數獨筆記': 0, '歷史隨筆': 0, '靜思雜記': 0 };
   cards.forEach(function (card) {
     var cat = card.getAttribute('data-category');
@@ -1074,7 +935,6 @@ a:hover { color: var(--ink); }
     if (badge) badge.textContent = String(counts[cat]);
   });
 
-  // 3. 導覽列與側邊欄分類篩選
   var navLinks = document.querySelectorAll('#site-nav a');
   var sideLinks = document.querySelectorAll('#sidebar-cats a');
 
