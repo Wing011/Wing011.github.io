@@ -468,6 +468,7 @@ a:hover { color: var(--ink); }
   letter-spacing: 0.04em;
   text-align: center;
   line-height: 1.7;
+  min-height: 69px;
 }
 .ab-open-footer {
   display: flex;
@@ -919,7 +920,7 @@ a:hover { color: var(--ink); }
   newGame();
 })();
 
-// ===== 關於 Sonia（僅保留標題，4 則隨機切換） =====
+// ===== 關於 Sonia（初始空白，點擊「再來一則」後隨機顯示標題） =====
 (function () {
   var textEl = document.getElementById('ab-open-text');
   var nextBtn = document.getElementById('ab-next');
@@ -950,15 +951,15 @@ a:hover { color: var(--ink); }
   }
 
   nextBtn.addEventListener('click', showRandomTitle);
-  showRandomTitle();
 })();
 
 // ===== 同步右側邊欄頂部與第一篇文章齊平、底部與左側文章區塊同高 =====
 function syncSidebarWithPosts() {
+  var wrap = document.querySelector('.site-wrap');
   var sidebar = document.getElementById('site-sidebar');
   var firstCard = document.querySelector('#posts-container .post-card:not(.hidden-post)');
   var visibleCards = document.querySelectorAll('#posts-container .post-card:not(.hidden-post)');
-  if (!sidebar || !firstCard || !visibleCards.length) return;
+  if (!wrap || !sidebar || !firstCard || !visibleCards.length) return;
 
   if (window.innerWidth <= 768) {
     sidebar.style.marginTop = '';
@@ -966,12 +967,17 @@ function syncSidebarWithPosts() {
     return;
   }
 
+  var wrapPadTop = parseFloat(window.getComputedStyle(wrap).paddingTop) || 0;
+  var wrapRect = wrap.getBoundingClientRect();
+  var firstRect = firstCard.getBoundingClientRect();
   var lastCard = visibleCards[visibleCards.length - 1];
-  var topOffset = firstCard.offsetTop;
-  var postsSpanHeight = (lastCard.offsetTop + lastCard.offsetHeight) - topOffset;
+  var lastRect = lastCard.getBoundingClientRect();
 
-  sidebar.style.marginTop = topOffset + 'px';
-  sidebar.style.minHeight = postsSpanHeight + 'px';
+  var topOffset = Math.max(0, firstRect.top - (wrapRect.top + wrapPadTop));
+  var postsSpanHeight = lastRect.bottom - firstRect.top;
+
+  sidebar.style.marginTop = Math.round(topOffset) + 'px';
+  sidebar.style.minHeight = Math.round(postsSpanHeight) + 'px';
 }
 
 // ===== 全站文章「繼續閱讀」展開/收合 + 分類篩選（首頁預設顯示最新 2 篇） + 自動統計分類篇數 =====
