@@ -541,6 +541,23 @@ a:hover { color: var(--ink); }
   #about-btn { left: 16px; bottom: 16px; }
   .sdk-cell { font-size: 14px; }
 }
+
+/* ===== 新文章：三行摘要＋繼續閱讀 ===== */
+.post-excerpt.sudoku-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.sudoku-full-text { display: none; }
+.sudoku-full-text.open { display: block; }
+.sudoku-full-text p {
+  font-size: 14px;
+  color: var(--text-mid);
+  line-height: 1.9;
+  margin: 0 0 12px;
+}
+
 </style>
 </head>
 <body>
@@ -563,6 +580,25 @@ a:hover { color: var(--ink); }
 <div class="site-wrap">
   <main class="main-col">
     <h2 class="section-title">最新文章</h2>
+
+    <article class="post-card">
+      <span class="post-category">數獨筆記</span>
+      <h3 class="post-title"><a href="#">有時候，解題不是尋找答案，而是排除不可能</a></h3>
+      <div class="post-meta">2026 年 11 月 30 日　·　Sonia</div>
+      <p class="post-excerpt sudoku-preview" id="sudoku-preview-20261130">
+        做數獨時，我一直覺得有趣的地方，不完全是找到答案的那一刻，而是那些看起來毫無進展的過程。一個空格有九種可能，乍看之下什麼都能填。但當我開始檢查同一列、同一行，以及所在的九宮格後，有些數字便會逐漸被排除⋯⋯
+      </p>
+      <div class="sudoku-full-text" id="sudoku-full-20261130">
+        <p>這讓我想到，解題時最容易犯的錯，可能就是太急著填入一個答案。</p>
+        <p>當某個數字看起來很合理，我們往往會想立刻把它放進去。但如果沒有足夠的條件支持，這個看似合理的選擇，反而可能讓後面的推理變得更加困難。因為一旦填錯，接下來每一步都可能建立在錯誤的前提上。</p>
+        <p>所以，比起急著找出答案，我現在更傾向先看看有哪些答案不可能。</p>
+        <p>這種做法其實沒有什麼特別厲害的技巧，只是多了一點耐心。當一個格子還不能確定時，就先放著；當某個數字還有其他可能時，也不急著做決定。不是每個空格都需要立即被填滿，暫時沒有答案，本身也不代表沒有進展。</p>
+        <p>有時候，我們只是還沒有找到足夠的線索。</p>
+        <p>數獨讓我慢慢理解，判斷不一定要來自直覺，也不一定要靠快速反應。把已知的條件整理好，排除不合理的選項，剩下的事情或許就會清楚一些。</p>
+        <p>至少在解數獨時，我不需要急著證明自己是對的。我只需要確認，那個答案真的沒有其他可能。</p>
+      </div>
+      <button type="button" class="post-more sudoku-read-toggle" aria-expanded="false" aria-controls="sudoku-full-20261130" data-preview="sudoku-preview-20261130">繼續閱讀 →</button>
+    </article>
 
     <article class="post-card">
       <span class="post-category">數獨筆記</span>
@@ -605,7 +641,7 @@ a:hover { color: var(--ink); }
     <div class="widget">
       <h3 class="widget-title">文章分類</h3>
       <ul class="cat-list">
-        <li><a href="#">數獨筆記</a><span class="cat-count">1</span></li>
+        <li><a href="#">數獨筆記</a><span class="cat-count">2</span></li>
         <li><a href="#">歷史隨筆</a><span class="cat-count">1</span></li>
         <li><a href="#">靜思雜記</a><span class="cat-count">1</span></li>
       </ul>
@@ -982,5 +1018,23 @@ a:hover { color: var(--ink); }
   nextBtn.addEventListener('click', showRandomFact);
 })();
 </script>
+
+<script>
+// 新文章「繼續閱讀」展開/收合
+(function () {
+  var toggle = document.querySelector('.sudoku-read-toggle');
+  if (!toggle) return;
+  var fullText = document.getElementById(toggle.getAttribute('aria-controls'));
+  var preview = document.getElementById(toggle.dataset.preview);
+  toggle.addEventListener('click', function () {
+    var expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    fullText.classList.toggle('open', !expanded);
+    preview.style.display = expanded ? '' : 'none';
+    toggle.textContent = expanded ? '繼續閱讀 →' : '收起文章 ↑';
+  });
+})();
+</script>
+
 </body>
 </html>
