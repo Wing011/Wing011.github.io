@@ -418,6 +418,115 @@ a:hover { color: var(--ink); }
   transition: color 0.2s;
 }
 
+/* ===== 關於 Sonia 小問答機器人（純前端，無需任何 API） ===== */
+#about-btn {
+  position: fixed;
+  bottom: 28px; left: 28px;
+  z-index: 900;
+  width: 54px; height: 54px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+#about-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.1);
+}
+#about-btn svg { width: 24px; height: 24px; color: var(--sage-dk); }
+
+#about-panel {
+  position: fixed;
+  bottom: 92px; left: 28px;
+  z-index: 900;
+  width: 330px;
+  max-width: calc(100vw - 40px);
+  max-height: 70vh;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  animation: panelIn 0.3s ease;
+}
+#about-panel.open { display: flex; }
+
+.ab-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.ab-head span {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 15px; font-weight: 400;
+  color: var(--ink); letter-spacing: 0.04em;
+}
+.ab-head button {
+  background: none; border: 1px solid var(--line); border-radius: 8px;
+  color: var(--text-mid); cursor: pointer;
+  padding: 5px 10px; font-size: 12px; font-family: inherit;
+  transition: all 0.15s;
+}
+.ab-head button:hover { background: var(--bg-alt); color: var(--ink); }
+
+.ab-log {
+  padding: 16px 20px 6px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+  flex: 1;
+}
+.ab-msg {
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.ab-msg.bot {
+  background: var(--sage-bg);
+  color: var(--ink);
+  align-self: flex-start;
+  border-bottom-left-radius: 3px;
+}
+.ab-msg.user {
+  background: var(--warm-lt);
+  color: var(--ink);
+  align-self: flex-end;
+  border-bottom-right-radius: 3px;
+}
+
+.ab-options {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 20px 20px;
+  border-top: 1px solid var(--line);
+}
+.ab-options {
+  justify-content: center;
+}
+.ab-options button {
+  text-align: center;
+  background: var(--sage-bg);
+  border: 1px solid var(--sage-lt);
+  border-radius: 20px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--sage-dk);
+  cursor: pointer;
+  transition: all 0.15s;
+  align-self: center;
+}
+.ab-options button:hover {
+  background: var(--sage-lt);
+  border-color: var(--sage);
+  color: var(--ink);
+}
+
 @media (max-width: 768px) {
   .site-wrap {
     grid-template-columns: 1fr;
@@ -428,6 +537,8 @@ a:hover { color: var(--ink); }
   .site-nav a { padding: 12px 16px; white-space: nowrap; }
   #sudoku-panel { right: 8px; bottom: 80px; width: calc(100vw - 16px); }
   #sudoku-btn { right: 16px; bottom: 16px; }
+  #about-panel { left: 8px; bottom: 80px; width: calc(100vw - 16px); }
+  #about-btn { left: 16px; bottom: 16px; }
   .sdk-cell { font-size: 14px; }
 }
 </style>
@@ -438,7 +549,7 @@ a:hover { color: var(--ink); }
   <h1 class="site-name">Sonia</h1>
   <div class="site-divider"></div>
   <p class="site-bio">
-    習慣用數獨的排除法過濾雜訊，從歷史與武俠小說裡拆解局勢與選擇，並試著用網頁記錄這些安靜的思考。
+    習慣用數獨的排除法過濾雜訊，從歷史小說裡拆解局勢與選擇，並試著用網頁記錄這些安靜的思考。
   </p>
 </header>
 
@@ -446,7 +557,6 @@ a:hover { color: var(--ink); }
   <a href="#" class="active">全部文章</a>
   <a href="#">數獨筆記</a>
   <a href="#">歷史隨筆</a>
-  <a href="#">武俠拆解</a>
   <a href="#">靜思雜記</a>
 </nav>
 
@@ -460,16 +570,6 @@ a:hover { color: var(--ink); }
       <div class="post-meta">2026 年 11 月 22 日　·　Sonia</div>
       <p class="post-excerpt">
         數獨最基本的技巧不是猜，而是排除。當你面對一個空格，不必急著填入答案，而是先問自己：這裡「不可能」是什麼？把不可能的選項一個一個劃掉，剩下的就是答案⋯⋯
-      </p>
-      <a href="#" class="post-more">繼續閱讀 →</a>
-    </article>
-
-    <article class="post-card">
-      <span class="post-category">武俠拆解</span>
-      <h3 class="post-title"><a href="#">令狐沖為什麼不選擇少林？</a></h3>
-      <div class="post-meta">2026 年 11 月 18 日　·　Sonia</div>
-      <p class="post-excerpt">
-        笑傲江湖裡，令狐沖身懷獨孤九劍，又學了吸星大法，論武功已是頂尖高手。可他始終沒有投靠任何大門派。這個選擇背後，其實藏著一個關於「自由」的深層命題⋯⋯
       </p>
       <a href="#" class="post-more">繼續閱讀 →</a>
     </article>
@@ -507,7 +607,6 @@ a:hover { color: var(--ink); }
       <ul class="cat-list">
         <li><a href="#">數獨筆記</a><span class="cat-count">1</span></li>
         <li><a href="#">歷史隨筆</a><span class="cat-count">1</span></li>
-        <li><a href="#">武俠拆解</a><span class="cat-count">1</span></li>
         <li><a href="#">靜思雜記</a><span class="cat-count">1</span></li>
       </ul>
     </div>
@@ -515,7 +614,7 @@ a:hover { color: var(--ink); }
     <div class="widget">
       <h3 class="widget-title">關於這裡</h3>
       <p style="font-size:13px; color:#6B6460; line-height:1.8;">
-        這是一個安靜的角落，紀錄數獨中的邏輯、歷史裡的選擇、武俠中的江湖，以及生活中那些值得慢慢想的事。
+        這是一個安靜的角落，紀錄數獨中的邏輯、歷史裡的選擇，以及生活中那些值得慢慢想的事。
       </p>
     </div>
   </aside>
@@ -546,6 +645,25 @@ a:hover { color: var(--ink); }
     <div class="sdk-grid" id="sdk-grid"></div>
     <div class="sdk-numpad" id="sdk-numpad"></div>
     <div class="sdk-status" id="sdk-status"></div>
+  </div>
+</div>
+
+<!-- ===== 關於 Sonia 小問答機器人 ===== -->
+<button id="about-btn" aria-label="關於 Sonia" title="想認識 Sonia 嗎？">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
+  </svg>
+</button>
+
+<div id="about-panel">
+  <div class="ab-head">
+    <span>關於 Sonia</span>
+    <button id="ab-close">✕</button>
+  </div>
+  <div class="ab-log" id="ab-log"></div>
+  <div class="ab-options">
+    <button id="ab-next">🔄 再來一則</button>
   </div>
 </div>
 
@@ -816,6 +934,53 @@ a:hover { color: var(--ink); }
   buildNumpad();
   newGame();
 })();
+
+// ===== 關於 Sonia 小問答機器人（純前端寫死內容，沒有接任何 API，完全免費） =====
+(function () {
+  var aboutBtn = document.getElementById('about-btn');
+  var aboutPanel = document.getElementById('about-panel');
+  var aboutClose = document.getElementById('ab-close');
+  var logEl = document.getElementById('ab-log');
+  var nextBtn = document.getElementById('ab-next');
+
+  // 在這裡修改內容即可，不需要碰其他地方。q 只是給自己看的標籤，畫面上不會顯示。
+  var facts = [
+    { q: 'Sonia 喜歡安靜', a: '我偏好安靜的環境。吵雜的地方會讓我沒辦法好好思考，所以大部分時間我都喜歡待在安靜的角落，一個人看書、解數獨，或是把腦子裡的想法慢慢整理成文字。' },
+    { q: 'Sonia 喜歡吃酸的水果', a: '我特別喜歡酸的水果，像是檸檬、百香果、青芒果這種會讓人皺眉的酸，吃起來反而覺得很提神，比甜的水果更合我的口味。' },
+    { q: 'Sonia 喜歡有責任感的人', a: '我很欣賞有責任感的人。說到做到、對自己說過的話負責，這種特質在我心裡的份量，遠比聰明或有趣更重要。' },
+    { q: 'Sonia 討厭吵嘈的聲音', a: '我對吵雜的聲音比較敏感，尤其是那種突如其來、沒有規律的噪音，會讓我很難專心，所以平常會盡量待在安靜的空間裡。' },
+    { q: 'Sonia 討厭戀愛腦', a: '我不太能理解那種談戀愛就失去自己判斷力的狀態。喜歡一個人是一回事，但把生活重心全部押在對方身上，我覺得不是一段健康關係該有的樣子。' }
+  ];
+
+  var lastIndex = -1;
+
+  function pickIndex() {
+    if (facts.length === 1) return 0;
+    var idx;
+    do {
+      idx = Math.floor(Math.random() * facts.length);
+    } while (idx === lastIndex);
+    return idx;
+  }
+
+  function showRandomFact() {
+    var idx = pickIndex();
+    lastIndex = idx;
+    logEl.innerHTML = '';
+    var d = document.createElement('div');
+    d.className = 'ab-msg bot';
+    d.textContent = facts[idx].a;
+    logEl.appendChild(d);
+  }
+
+  aboutBtn.addEventListener('click', function () {
+    var wasOpen = aboutPanel.classList.contains('open');
+    aboutPanel.classList.toggle('open');
+    if (!wasOpen) showRandomFact();
+  });
+  aboutClose.addEventListener('click', function () { aboutPanel.classList.remove('open'); });
+  nextBtn.addEventListener('click', showRandomFact);
+})();
 </script>
 </body>
-  </html>
+</html>
