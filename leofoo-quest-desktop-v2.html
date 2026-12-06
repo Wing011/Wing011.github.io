@@ -1,1 +1,1829 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>六福村園區地圖｜哈比帶路 3D 賽璐珞尋寶集章（手機搖桿版）</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Noto Sans TC', sans-serif;
+    background: #cfe4ff;
+    color: #170b08;
+    touch-action: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
 
+  /* 1205_2.docx Hand-Inked High-Contrast Styling */
+  .ink-box {
+    background: #fcf5e5;
+    border: 3px solid #170b08;
+    box-shadow: 3px 3px 0px #170b08;
+    border-radius: 12px;
+    color: #170b08;
+  }
+
+  /* Top Mobile Header & Compact HUD */
+  .mobile-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .mobile-title-bar {
+    pointer-events: auto;
+    background: #ffe21a;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mobile-title-bar h1 {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+  }
+  .mobile-hud-row {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .hud-chip {
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 900;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .btn-m {
+    background: #ffe21a;
+    color: #170b08;
+    border: 2.5px solid #170b08;
+    box-shadow: 2.5px 2.5px 0px #170b08;
+    border-radius: 9px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 900;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn-m:active { transform: translate(1.5px, 1.5px); box-shadow: 1px 1px 0px #170b08; }
+  .btn-salmon { background: #d94832; color: #ffffff; }
+  .btn-cobalt { background: #1e4ca3; color: #ffffff; }
+  .btn-teal { background: #2c8c7c; color: #ffffff; }
+
+  /* ==================================================
+     SCHEME B: 360-DEGREE VIRTUAL ANALOG JOYSTICK (BOTTOM-LEFT)
+     ================================================== */
+  .joystick-zone {
+    position: fixed;
+    left: 16px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+    width: 126px;
+    height: 126px;
+    z-index: 18;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  .joystick-base {
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    background: rgba(252, 245, 229, 0.86);
+    border: 3.5px solid #170b08;
+    box-shadow: 4px 4px 0px #170b08;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s ease, background 0.1s ease;
+  }
+  .joystick-zone.active .joystick-base {
+    background: rgba(255, 226, 26, 0.35);
+  }
+  .joystick-ring-inner {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px dashed rgba(23, 11, 8, 0.35);
+    pointer-events: none;
+  }
+  .joystick-arrow {
+    position: absolute;
+    font-size: 11px;
+    font-weight: 900;
+    color: #170b08;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+  .joystick-arrow.up { top: 5px; left: 50%; transform: translateX(-50%); }
+  .joystick-arrow.down { bottom: 5px; left: 50%; transform: translateX(-50%); }
+  .joystick-arrow.left { left: 7px; top: 50%; transform: translateY(-50%); }
+  .joystick-arrow.right { right: 7px; top: 50%; transform: translateY(-50%); }
+  .joystick-knob {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ffe21a;
+    border: 3.5px solid #170b08;
+    box-shadow: 2.5px 2.5px 0px #170b08;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    pointer-events: none;
+    transform: translate(0px, 0px);
+  }
+  .joystick-hint {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #170b08;
+    color: #ffe21a;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 9px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* Bottom Quick Zone Strip */
+  .mobile-zone-strip {
+    position: fixed;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 8px;
+    right: 8px;
+    z-index: 12;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 5px 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-zone-strip::-webkit-scrollbar { display: none; }
+
+  /* Right-to-Left Slide-Out Stamp Passport Drawer */
+  .passport-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(86vw, 360px);
+    height: 100dvh;
+    z-index: 25;
+    background: #fcf5e5;
+    border-left: 4px solid #170b08;
+    border-radius: 20px 0 0 20px;
+    box-shadow: -6px 0px 0px rgba(23, 11, 8, 0.35);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(105%);
+    transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .passport-drawer.open {
+    transform: translateX(0%);
+  }
+  .drawer-header {
+    background: #170b08;
+    color: #ffe21a;
+    padding: calc(max(12px, env(safe-area-inset-top))) 14px 12px 16px;
+    border-radius: 15px 0 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .drawer-body {
+    padding: 12px 12px calc(max(16px, env(safe-area-inset-bottom)) + 10px) 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .zone-card {
+    background: #ffffff;
+    border: 2.5px solid #170b08;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .zone-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .zone-title { font-size: 15px; font-weight: 900; }
+  .badges { display: flex; gap: 5px; }
+  .badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 2px solid #170b08;
+    background: #e8e1cf;
+    font-weight: 900;
+  }
+  .badge.got-stamp { background: #ffe21a; }
+  .badge.got-tr { background: #1e4ca3; color: #ffffff; }
+  .clue-text { font-size: 12.5px; font-weight: 700; line-height: 1.45; }
+
+  /* Caption Popup */
+  #cel-caption {
+    position: fixed;
+    top: 46%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    z-index: 22;
+    pointer-events: none;
+    text-align: center;
+    width: 90%;
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  #cel-caption.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .caption-main {
+    display: inline-block;
+    background: #ffe21a;
+    color: #170b08;
+    border: 3.5px solid #170b08;
+    box-shadow: 4px 4px 0px #170b08;
+    border-radius: 14px;
+    padding: 6px 14px;
+    font-size: 17px;
+    font-weight: 900;
+  }
+  .caption-sub {
+    display: block;
+    width: fit-content;
+    max-width: 95%;
+    margin: 5px auto 0;
+    background: #170b08;
+    color: #ffffff;
+    border: 2px solid #ffe21a;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* End Result Modal */
+  #result-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(23, 11, 8, 0.68);
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 360px;
+    padding: 20px;
+    text-align: center;
+    background: #fcf5e5;
+  }
+  .modal-card h2 { font-size: 22px; font-weight: 900; color: #d94832; margin-bottom: 8px; }
+  .modal-card p { font-size: 14px; font-weight: 700; line-height: 1.55; margin-bottom: 16px; }
+  .timer-urgent {
+    background: #d94832 !important;
+    color: #ffe21a !important;
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<!-- Top Mobile Header & HUD -->
+<div class="mobile-top">
+  <div class="mobile-title-bar ink-box">
+    <h1>六福村 3D 尋寶集章（手機版）</h1>
+    <button class="btn-m" id="btn-open-passport">📖 集章冊</button>
+  </div>
+  <div class="mobile-hud-row" style="overflow-x:auto;">
+    <div class="hud-chip ink-box" id="progress-pill">🏆 <strong id="collected-count">0</strong>/12</div>
+    <div class="hud-chip ink-box" id="timer-pill">⏱️ <strong id="timer-text">漫遊</strong></div>
+    <button class="btn-m btn-teal" id="btn-autofollow">🎥 跟隨：開</button>
+    <button class="btn-m" id="btn-focus-habi">📍 找哈比</button>
+    <button class="btn-m btn-salmon" id="btn-timed">120秒</button>
+    <button class="btn-m btn-cobalt" id="btn-theme">🌙 夜景</button>
+  </div>
+</div>
+
+<!-- SCHEME B: Virtual Analog Joystick (Bottom-Left) -->
+<div class="joystick-zone" id="joystick-zone">
+  <div class="joystick-base" id="joystick-base">
+    <div class="joystick-ring-inner"></div>
+    <span class="joystick-arrow up">▲</span>
+    <span class="joystick-arrow down">▼</span>
+    <span class="joystick-arrow left">◀</span>
+    <span class="joystick-arrow right">▶</span>
+    <div class="joystick-knob" id="joystick-knob">🐾</div>
+  </div>
+  <div class="joystick-hint">滑動搖桿移動哈比</div>
+</div>
+
+<!-- Bottom Zone Strip -->
+<div class="mobile-zone-strip ink-box" id="zone-bar">
+  <button class="btn-m" data-zone="overview">🗺️ 全園</button>
+</div>
+
+<!-- Stamp Passport Drawer -->
+<div class="passport-drawer" id="passport-panel">
+  <div class="drawer-header">
+    <span style="font-weight:900; font-size:15px;">📖 六大園區集章與線索</span>
+    <button class="btn-m" id="btn-close-passport" style="padding:3px 10px;">關閉 ✕</button>
+  </div>
+  <div class="drawer-body" id="passport-list"></div>
+</div>
+
+<!-- Cel Caption Popup -->
+<div id="cel-caption">
+  <div class="caption-main" id="cap-title">獲得中央廣場紀念章！</div>
+  <div class="caption-sub" id="cap-desc">入園第一站！象徵六福村歡樂起點。</div>
+</div>
+
+<!-- End Result Modal -->
+<div id="result-modal">
+  <div class="modal-card ink-box">
+    <h2 id="modal-title">🎉 恭喜完成全園尋寶！</h2>
+    <p id="modal-body">你已集齊六福村 6 大園區紀念章與 6 件隱藏寶物！</p>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button class="btn-m btn-salmon" id="btn-restart">🔄 重新挑戰</button>
+      <button class="btn-m" id="btn-continue">繼續漫遊</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+
+// ==========================================
+// 1205_2.DOCX CEL-SHADED ART DIRECTION PALETTE
+// ==========================================
+const PALETTE = {
+  ink: 0x170b08,
+  fineInk: 0x4d140a,
+  cobalt: 0x2658b8,
+  periwinkle: 0x6c8ce0,
+  salmon: 0xe8644c,
+  terracotta: 0xc94a36,
+  cream: 0xfcf5e5,
+  yellow: 0xffe21a,
+  gold: 0xf5b800,
+  teal: 0x2c8c7c,
+  sage: 0x6ea85c,
+  daySky: '#cfe4ff',
+  nightSky: '#090f24'
+};
+
+// ==========================================
+// 2D CEL-SHADED HABI VECTOR PORTRAITS (4 MOODS)
+// ==========================================
+function getHabiSVG(mood = 'happy') {
+  const crown = mood === 'celebrate' ? `
+    <polygon points="34,18 42,6 56,15 70,6 78,18" fill="#ffe21a" stroke="#170b08" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="42" cy="6" r="2.5" fill="#e8644c" stroke="#170b08" stroke-width="1.5"/>
+    <circle cx="56" cy="12" r="2.5" fill="#2658b8" stroke="#170b08" stroke-width="1.5"/>
+    <circle cx="70" cy="6" r="2.5" fill="#e8644c" stroke="#170b08" stroke-width="1.5"/>
+  ` : '';
+
+  let eyes = '';
+  if (mood === 'happy') {
+    eyes = `
+      <ellipse cx="44" cy="52" rx="4" ry="5.5" fill="#170b08"/>
+      <circle cx="42.5" cy="50" r="1.8" fill="#ffffff"/>
+      <ellipse cx="68" cy="52" rx="4" ry="5.5" fill="#170b08"/>
+      <circle cx="66.5" cy="50" r="1.8" fill="#ffffff"/>
+    `;
+  } else if (mood === 'excited') {
+    eyes = `
+      <polygon points="44,44 46,49 51,50 47,54 48,59 44,56 40,59 41,54 37,50 42,49" fill="#ffe21a" stroke="#170b08" stroke-width="2"/>
+      <polygon points="68,44 70,49 75,50 71,54 72,59 68,56 64,59 65,54 61,50 66,49" fill="#ffe21a" stroke="#170b08" stroke-width="2"/>
+    `;
+  } else if (mood === 'thinking') {
+    eyes = `
+      <ellipse cx="44" cy="52" rx="4" ry="5.5" fill="#170b08"/>
+      <circle cx="42.5" cy="50" r="1.8" fill="#ffffff"/>
+      <path d="M62,53 Q68,47 74,53" fill="none" stroke="#170b08" stroke-width="3.5" stroke-linecap="round"/>
+      <text x="86" y="34" font-size="18" font-weight="900" fill="#d94832" stroke="#170b08" stroke-width="0.8">?</text>
+    `;
+  } else {
+    eyes = `
+      <path d="M38,54 Q44,46 50,54" fill="none" stroke="#170b08" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M62,54 Q68,46 74,54" fill="none" stroke="#170b08" stroke-width="3.5" stroke-linecap="round"/>
+    `;
+  }
+
+  const mouth = (mood === 'excited' || mood === 'celebrate')
+    ? `<path d="M47,65 Q56,78 65,65 Z" fill="#e8644c" stroke="#170b08" stroke-width="2.8" stroke-linejoin="round"/>`
+    : `<path d="M48,64 Q52,69 56,64 Q60,69 64,64" fill="none" stroke="#170b08" stroke-width="3" stroke-linecap="round"/>`;
+
+  return `
+    <svg viewBox="0 0 112 112" width="112" height="112" xmlns="http://www.w3.org/2000/svg">
+      <!-- Red Vest & Explorer Scarf Body -->
+      <path d="M26,112 C28,90 40,84 56,84 C72,84 84,90 86,112 Z" fill="#e8644c" stroke="#170b08" stroke-width="3.5"/>
+      <path d="M42,85 L56,105 L70,85 Z" fill="#fcf5e5" stroke="#170b08" stroke-width="3"/>
+      <!-- Explorer Yellow Neckerchief -->
+      <path d="M36,82 Q56,93 76,82 L70,92 L56,96 L42,92 Z" fill="#2658b8" stroke="#170b08" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Raised Paw -->
+      <circle cx="24" cy="88" r="10" fill="#fcf5e5" stroke="#170b08" stroke-width="3.2"/>
+      <!-- Tiger Ears -->
+      <circle cx="30" cy="30" r="11" fill="#fcf5e5" stroke="#170b08" stroke-width="3.5"/>
+      <circle cx="30" cy="30" r="5.5" fill="#f5b800"/>
+      <circle cx="82" cy="30" r="11" fill="#fcf5e5" stroke="#170b08" stroke-width="3.5"/>
+      <circle cx="82" cy="30" r="5.5" fill="#f5b800"/>
+      <!-- White Tiger Head -->
+      <ellipse cx="56" cy="54" rx="32" ry="28" fill="#fcf5e5" stroke="#170b08" stroke-width="3.8"/>
+      <!-- Golden Tiger Stripes -->
+      <path d="M56,26 L53,35 L59,35 Z" fill="#f5b800" stroke="#170b08" stroke-width="2"/>
+      <path d="M45,29 L44,36 L49,35 Z" fill="#f5b800" stroke="#170b08" stroke-width="1.8"/>
+      <path d="M67,29 L68,36 L63,35 Z" fill="#f5b800" stroke="#170b08" stroke-width="1.8"/>
+      <path d="M25,52 L34,50 L33,55 Z" fill="#f5b800" stroke="#170b08" stroke-width="2"/>
+      <path d="M87,52 L78,50 L79,55 Z" fill="#f5b800" stroke="#170b08" stroke-width="2"/>
+      <!-- Rosy Cheeks -->
+      <ellipse cx="37" cy="60" rx="5" ry="3" fill="#e8644c" opacity="0.65"/>
+      <ellipse cx="75" cy="60" rx="5" ry="3" fill="#e8644c" opacity="0.65"/>
+      <!-- Eyes, Pink Nose & Mouth -->
+      ${eyes}
+      <polygon points="52,58 60,58 56,63" fill="#e8644c" stroke="#170b08" stroke-width="2" stroke-linejoin="round"/>
+      ${mouth}
+      ${crown}
+    </svg>
+  `;
+}
+
+// Create 2-tone hard-edge cel gradient texture
+function createCelGradient() {
+  const data = new Uint8Array([
+    160, 160, 160, 255,
+    255, 255, 255, 255
+  ]);
+  const tex = new THREE.DataTexture(data, 2, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+const celGradient = createCelGradient();
+
+function celMat(colorHex, extra = {}) {
+  return new THREE.MeshToonMaterial({
+    color: colorHex,
+    gradientMap: celGradient,
+    ...extra
+  });
+}
+
+function addInkOutline(mesh, thickness = 0.045, colorHex = PALETTE.ink) {
+  const outlineMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    side: THREE.BackSide
+  });
+  const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+  outline.scale.set(1 + thickness, 1 + thickness, 1 + thickness);
+  mesh.add(outline);
+  return outline;
+}
+
+function makeCelMesh(geo, colorHex, outlineThick = 0.04, castShadow = true) {
+  const m = new THREE.Mesh(geo, celMat(colorHex));
+  m.castShadow = castShadow;
+  m.receiveShadow = true;
+  if (outlineThick > 0) addInkOutline(m, outlineThick);
+  return m;
+}
+
+function createSparkleGlint(scale = 1.0) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: PALETTE.yellow, side: THREE.DoubleSide });
+  const spike1 = new THREE.Mesh(new THREE.ConeGeometry(0.18 * scale, 1.1 * scale, 4), mat);
+  spike1.position.y = 0.55 * scale;
+  const spike2 = new THREE.Mesh(new THREE.ConeGeometry(0.18 * scale, 1.1 * scale, 4), mat);
+  spike2.rotation.z = Math.PI;
+  spike2.position.y = -0.55 * scale;
+  const spike3 = new THREE.Mesh(new THREE.ConeGeometry(0.15 * scale, 0.9 * scale, 4), mat);
+  spike3.rotation.z = Math.PI / 2;
+  spike3.position.x = -0.45 * scale;
+  const spike4 = new THREE.Mesh(new THREE.ConeGeometry(0.15 * scale, 0.9 * scale, 4), mat);
+  spike4.rotation.z = -Math.PI / 2;
+  spike4.position.x = 0.45 * scale;
+  group.add(spike1, spike2, spike3, spike4);
+  return group;
+}
+
+function createZoneLabel(text, subtext, bgHex = '#ffe21a') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 176;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#170b08';
+  ctx.beginPath();
+  ctx.roundRect(22, 22, 596, 132, 28);
+  ctx.fill();
+
+  ctx.fillStyle = bgHex;
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 596, 132, 28);
+  ctx.fill();
+
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = '#170b08';
+  ctx.stroke();
+
+  ctx.fillStyle = '#170b08';
+  ctx.font = '900 50px "Noto Sans TC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 310, 58);
+
+  ctx.fillStyle = '#170b08';
+  ctx.beginPath();
+  ctx.roundRect(145, 92, 330, 38, 19);
+  ctx.fill();
+
+  ctx.font = '700 24px "Noto Sans TC", sans-serif';
+  ctx.fillStyle = '#fcf5e5';
+  ctx.fillText(subtext, 310, 112);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.minFilter = THREE.LinearFilter;
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(10.5, 2.9, 1);
+  return sprite;
+}
+
+// ==========================================
+// BUILD 3D Q-VERSION HABI MASCOT ON ISLAND
+// ==========================================
+function build3DHabiMascot(scene) {
+  const habi = new THREE.Group();
+  habi.position.set(1.5, 1.05, 3.2);
+
+  // Feet & Blue Shorts
+  const leftFoot = makeCelMesh(new THREE.BoxGeometry(0.42, 0.28, 0.58), PALETTE.cream, 0.06);
+  leftFoot.position.set(-0.28, 0.14, 0.08);
+  const rightFoot = makeCelMesh(new THREE.BoxGeometry(0.42, 0.28, 0.58), PALETTE.cream, 0.06);
+  rightFoot.position.set(0.28, 0.14, 0.08);
+
+  const shorts = makeCelMesh(new THREE.CylinderGeometry(0.55, 0.62, 0.48, 10), PALETTE.cobalt, 0.05);
+  shorts.position.y = 0.48;
+
+  // Red Explorer Vest Torso
+  const torso = makeCelMesh(new THREE.CylinderGeometry(0.52, 0.58, 0.72, 10), PALETTE.salmon, 0.05);
+  torso.position.y = 1.02;
+
+  // Blue Explorer Neckerchief
+  const scarf = makeCelMesh(new THREE.TorusGeometry(0.46, 0.12, 6, 12), PALETTE.cobalt, 0.05);
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 1.38;
+
+  // Waving Arms
+  const leftArm = makeCelMesh(new THREE.CylinderGeometry(0.16, 0.18, 0.65, 8), PALETTE.cream, 0.06);
+  leftArm.position.set(-0.68, 1.15, 0);
+  leftArm.rotation.z = 0.65;
+
+  const rightArm = makeCelMesh(new THREE.CylinderGeometry(0.16, 0.18, 0.65, 8), PALETTE.cream, 0.06);
+  rightArm.position.set(0.68, 1.25, 0);
+  rightArm.rotation.z = -2.3; // Raised waving paw!
+
+  // Big Q-version White Tiger Head
+  const head = makeCelMesh(new THREE.SphereGeometry(0.82, 14, 12), PALETTE.cream, 0.045);
+  head.scale.set(1.08, 0.96, 0.96);
+  head.position.y = 2.08;
+
+  // Ears
+  const earL = makeCelMesh(new THREE.SphereGeometry(0.26, 8, 8), PALETTE.cream, 0.06);
+  earL.position.set(-0.64, 2.75, 0);
+  const earR = makeCelMesh(new THREE.SphereGeometry(0.26, 8, 8), PALETTE.cream, 0.06);
+  earR.position.set(0.64, 2.75, 0);
+
+  // Golden Forehead Stripes
+  const stripeCenter = makeCelMesh(new THREE.BoxGeometry(0.14, 0.32, 0.12), PALETTE.gold, 0.04);
+  stripeCenter.position.set(0, 2.55, 0.74);
+  const stripeL = makeCelMesh(new THREE.BoxGeometry(0.26, 0.12, 0.12), PALETTE.gold, 0.04);
+  stripeL.position.set(-0.76, 2.08, 0.25);
+  const stripeR = makeCelMesh(new THREE.BoxGeometry(0.26, 0.12, 0.12), PALETTE.gold, 0.04);
+  stripeR.position.set(0.76, 2.08, 0.25);
+
+  // Eyes & Pink Nose
+  const eyeGeo = new THREE.SphereGeometry(0.11, 8, 8);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink });
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(-0.28, 2.12, 0.76);
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeR.position.set(0.28, 2.12, 0.76);
+
+  const nose = makeCelMesh(new THREE.SphereGeometry(0.13, 8, 8), PALETTE.salmon, 0.05);
+  nose.position.set(0, 1.94, 0.82);
+
+  // Tiger Tail
+  const tail = makeCelMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.75, 6), PALETTE.yellow, 0.06);
+  tail.position.set(0, 0.65, -0.62);
+  tail.rotation.x = -0.65;
+
+  // Overhead Beacon Sparkle so Habi is always easy to spot
+  const beacon = createSparkleGlint(0.85);
+  beacon.position.set(0, 3.45, 0);
+
+  habi.add(
+    leftFoot, rightFoot, shorts, torso, scarf,
+    leftArm, rightArm, head, earL, earR,
+    stripeCenter, stripeL, stripeR, eyeL, eyeR, nose, tail, beacon
+  );
+  scene.add(habi);
+
+  return {
+    group: habi,
+    rightArm,
+    leftArm,
+    beacon,
+    targetPos: new THREE.Vector3(1.5, 1.05, 3.2),
+    isMoving: false,
+    celebrateTimer: 0
+  };
+}
+
+// ==========================================
+// QUEST & COLLECTIBLES DATA (ORDERED ROUTE)
+// ==========================================
+const ZONES = [
+  {
+    id: 'central',
+    name: '中央魔幻廣場',
+    en: 'Central Plaza',
+    camPos: [0, 18, 22],
+    target: [0, 1, 2],
+    clue: '入園廣場中央的噴泉水柱旁，以及 HAPPY CAFE 尖頂屋簷下藏著驚喜！'
+  },
+  {
+    id: 'pacific',
+    name: '南太平洋',
+    en: 'South Pacific',
+    camPos: [0, 22, -32],
+    target: [0, 3, -15],
+    clue: '噴發的火山歷險岩壁裂縫邊，還有深海大怪觸手旁各有一枚寶物！'
+  },
+  {
+    id: 'arabian',
+    name: '阿拉伯皇宮',
+    en: 'Arabian Kingdom',
+    camPos: [32, 20, 0],
+    target: [15, 3, 0],
+    clue: '金色洋蔥圓頂宮殿的拱門下，以及 360 度旋轉風火輪底座旁找找看！'
+  },
+  {
+    id: 'african',
+    name: '非洲部落',
+    en: 'African Safari',
+    camPos: [0, 20, 34],
+    target: [0, 2, 16],
+    clue: '蒸氣火車環線鐵軌轉角與長頸鹿草原營地附近閃耀著光芒！'
+  },
+  {
+    id: 'west',
+    name: '美國大西部',
+    en: 'Wild West',
+    camPos: [-34, 21, 6],
+    target: [-16, 3, 2],
+    clue: '紅褐色墓碑鎮木屋陽台，以及轉動中的史努比風車小屋旁藏有線索！'
+  },
+  {
+    id: 'water',
+    name: '六福水樂園',
+    en: 'Leofoo Water Park',
+    camPos: [-28, 22, -26],
+    target: [-14, 3, -13],
+    clue: '希臘愛琴海藍白圓頂教堂前，以及 UFO 飛碟滑水道水池邊！'
+  }
+];
+
+const QUEST_ITEMS = [
+  // Ordered Clockwise Guided Adventure Route
+  { id: 'stamp_central', type: 'stamp', zone: 'central', name: '中央廣場紀念章', desc: '入園第一站！象徵六福村歡樂起點的魔幻噴泉印記。', guideTip: '我們先從入園噴泉旁的【中央廣場紀念章】開始蓋章吧！', pos: [0, 2.6, 3.2], standOffset: [1.7, 0, 0.8], color: PALETTE.yellow },
+  { id: 'tr_central', type: 'treasure', zone: 'central', name: 'HAPPY CAFE 黃金可頌', desc: '中央市場烘焙坊剛出爐的限定閃亮點心！', guideTip: '轉個身！HAPPY CAFE 尖頂屋簷下藏著香噴噴的【黃金可頌】喔！', pos: [4.2, 2.4, -1.8], standOffset: [1.6, 0, 1.2], color: PALETTE.gold },
+
+  { id: 'stamp_pacific', type: 'stamp', zone: 'pacific', name: '南太平洋火山章', desc: '征服大怒神與火山歷險的勇者印記！', guideTip: '跟著我衝向南太平洋！噴發的火山岩壁旁有【南太平洋火山章】！', pos: [-2.8, 3.2, -15.5], standOffset: [1.8, 0, 1.2], color: PALETTE.salmon },
+  { id: 'tr_pacific', type: 'treasure', zone: 'pacific', name: '大海怪的深海珍珠', desc: '從大海怪觸手旁發現的神秘巨型珍珠。', guideTip: '小心大海怪的紅色觸手！旁邊閃閃發亮的是【深海珍珠】！', pos: [5.5, 2.5, -13.2], standOffset: [-1.7, 0, 1.3], color: PALETTE.cream },
+
+  { id: 'stamp_arabian', type: 'stamp', zone: 'arabian', name: '阿拉伯皇宮金印', desc: '阿里巴巴與四十大盜傳說中的皇室通行印記。', guideTip: '來到金碧輝煌的阿拉伯皇宮啦！金色圓頂前有【皇宮金印】！', pos: [14.5, 3.0, 2.2], standOffset: [-1.7, 0, 1.4], color: PALETTE.yellow },
+  { id: 'tr_arabian', type: 'treasure', zone: 'arabian', name: '天方夜譚許願神燈', desc: '擦亮神燈，召喚風火輪的奇幻能量！', guideTip: '看那座 360 度旋轉的風火輪！底座旁邊藏著【許願神燈】！', pos: [17.8, 2.6, -3.5], standOffset: [-1.8, 0, 1.2], color: PALETTE.gold },
+
+  { id: 'stamp_african', type: 'stamp', zone: 'african', name: '非洲部落探險章', desc: '搭乘蒸氣火車穿越野生動物王國的紀念印章。', guideTip: '嗚～嗚～蒸氣火車開過來囉！鐵軌旁就是【非洲部落探險章】！', pos: [3.2, 2.4, 15.8], standOffset: [1.7, 0, 1.2], color: PALETTE.sage },
+  { id: 'tr_african', type: 'treasure', zone: 'african', name: '草原雙筒望遠鏡', desc: '觀察長頸鹿與羊駝展示區的探險家必備道具。', guideTip: '長頸鹿正在看著我們呢！草地另一側有【草原雙筒望遠鏡】！', pos: [-4.5, 2.3, 17.2], standOffset: [-1.7, 0, 1.1], color: PALETTE.cobalt },
+
+  { id: 'stamp_west', type: 'stamp', zone: 'west', name: '大西部警長徽章', desc: '墓碑鎮與笑傲飛鷹最速牛仔的榮譽印記！', guideTip: '歡迎來到美國大西部！墓碑鎮木屋前閃耀著【大西部警長徽章】！', pos: [-15.2, 3.0, 4.5], standOffset: [1.8, 0, 1.2], color: PALETTE.terracotta },
+  { id: 'tr_west', type: 'treasure', zone: 'west', name: '史努比風車幸運鑰匙', desc: '藏在花生學校與風車小屋旁的金色小鑰匙。', guideTip: '轉動中的藍頂風車小屋好可愛，旁邊藏著【幸運鑰匙】快撿起來！', pos: [-17.5, 2.8, -2.5], standOffset: [1.8, 0, 1.2], color: PALETTE.yellow },
+
+  { id: 'stamp_water', type: 'stamp', zone: 'water', name: '水樂園愛琴海章', desc: '希臘藍白島嶼與 UFO 滑水道的清涼印記！', guideTip: '最後來到清涼的六福水樂園！藍白圓頂教堂前有【愛琴海章】！', pos: [-13.5, 2.8, -11.5], standOffset: [1.7, 0, 1.2], color: PALETTE.periwinkle },
+  { id: 'tr_water', type: 'treasure', zone: 'water', name: '愛琴海貝殼號角', desc: '吹響就能聽見六福水樂園海浪聲的藍白貝殼。', guideTip: '最後一件寶物啦！UFO 飛碟滑水道水池邊就是【貝殼號角】！', pos: [-16.8, 2.6, -15.5], standOffset: [1.8, 0, 1.2], color: PALETTE.cream }
+];
+
+// ==========================================
+// BUILD 3D CEL-SHADED LEOFOO ISLAND WORLD
+// ==========================================
+function buildLeofooWorld(scene, fireflyCount = 60) {
+  const animators = [];
+  const clickableMeshes = [];
+
+  const oceanGeo = new THREE.CylinderGeometry(68, 68, 1.2, 36);
+  const ocean = makeCelMesh(oceanGeo, PALETTE.cobalt, 0.015, false);
+  ocean.position.y = -2.2;
+  scene.add(ocean);
+
+  for (let r = 27; r <= 34; r += 3.5) {
+    const ringGeo = new THREE.RingGeometry(r, r + 0.25, 6);
+    const ringMat = new THREE.MeshBasicMaterial({ color: PALETTE.cream, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -1.55;
+    scene.add(ring);
+  }
+
+  const cliffGeo = new THREE.CylinderGeometry(24.5, 22.5, 2.6, 6);
+  const cliff = makeCelMesh(cliffGeo, PALETTE.terracotta, 0.025);
+  cliff.position.y = -0.8;
+  scene.add(cliff);
+
+  const groundGeo = new THREE.CylinderGeometry(24.2, 24.5, 0.5, 6);
+  const ground = makeCelMesh(groundGeo, PALETTE.cream, 0.02);
+  ground.position.y = 0.65;
+  scene.add(ground);
+
+  const zoneColors = [
+    { angle: 0, color: PALETTE.yellow },
+    { angle: Math.PI / 3, color: PALETTE.sage },
+    { angle: 2 * Math.PI / 3, color: PALETTE.sage },
+    { angle: Math.PI, color: PALETTE.salmon },
+    { angle: 4 * Math.PI / 3, color: PALETTE.periwinkle },
+    { angle: 5 * Math.PI / 3, color: PALETTE.teal }
+  ];
+  zoneColors.forEach((z, idx) => {
+    const segGeo = new THREE.CylinderGeometry(22.5, 22.5, 0.15, 6, 1, false, idx * Math.PI / 3, Math.PI / 3);
+    const seg = new THREE.Mesh(segGeo, celMat(z.color));
+    seg.position.y = 0.92;
+    seg.receiveShadow = true;
+    scene.add(seg);
+  });
+
+  // ZONE 1: CENTRAL PLAZA
+  const plazaDisc = makeCelMesh(new THREE.CylinderGeometry(5.5, 5.8, 0.25, 16), PALETTE.cream, 0.02);
+  plazaDisc.position.set(0, 1.0, 0);
+  scene.add(plazaDisc);
+
+  const fountainBase = makeCelMesh(new THREE.CylinderGeometry(2.1, 2.4, 0.6, 12), PALETTE.cobalt, 0.04);
+  fountainBase.position.set(0, 1.3, 0);
+  scene.add(fountainBase);
+
+  const waterJets = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const jet = makeCelMesh(new THREE.ConeGeometry(0.28, 1.8, 6), PALETTE.periwinkle, 0.05);
+    jet.position.set(Math.cos(a) * 0.9, 2.2, Math.sin(a) * 0.9);
+    scene.add(jet);
+    waterJets.push({ mesh: jet, phase: i });
+  }
+  animators.push((t) => {
+    waterJets.forEach(j => {
+      const s = 0.75 + 0.35 * Math.sin(t * 5 + j.phase);
+      j.mesh.scale.set(1, s, 1);
+      j.mesh.position.y = 1.6 + 0.7 * s;
+    });
+  });
+
+  const cafeBody = makeCelMesh(new THREE.BoxGeometry(2.6, 1.8, 2.2), PALETTE.cream, 0.04);
+  cafeBody.position.set(3.5, 1.9, -2.5);
+  const cafeRoof = makeCelMesh(new THREE.ConeGeometry(2.1, 1.5, 4), PALETTE.salmon, 0.04);
+  cafeRoof.rotation.y = Math.PI / 4;
+  cafeRoof.position.set(3.5, 3.55, -2.5);
+  scene.add(cafeBody, cafeRoof);
+
+  // ZONE 2: SOUTH PACIFIC
+  const volcano = makeCelMesh(new THREE.ConeGeometry(4.5, 6.2, 7), PALETTE.terracotta, 0.035);
+  volcano.position.set(-3.5, 4.0, -14.5);
+  scene.add(volcano);
+
+  for (let c = 0; c < 5; c++) {
+    const crack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 3.6, 0.14),
+      new THREE.MeshBasicMaterial({ color: PALETTE.fineInk })
+    );
+    const ang = (c / 5) * Math.PI * 2;
+    crack.position.set(-3.5 + Math.cos(ang) * 2.1, 3.5, -14.5 + Math.sin(ang) * 2.1);
+    crack.rotation.z = Math.cos(ang) * 0.45;
+    crack.rotation.x = -Math.sin(ang) * 0.45;
+    scene.add(crack);
+  }
+
+  const lavaBalls = [];
+  for (let i = 0; i < 4; i++) {
+    const lb = makeCelMesh(new THREE.DodecahedronGeometry(0.45, 0), PALETTE.yellow, 0.06);
+    lb.position.set(-3.5, 7.2, -14.5);
+    scene.add(lb);
+    lavaBalls.push({ mesh: lb, offset: i * 1.5 });
+  }
+  animators.push((t) => {
+    lavaBalls.forEach(b => {
+      const cycle = (t * 1.4 + b.offset) % 3;
+      b.mesh.position.y = 7.0 + Math.sin((cycle / 3) * Math.PI) * 2.8;
+      b.mesh.position.x = -3.5 + Math.cos(b.offset * 2) * (cycle * 0.7);
+      b.mesh.scale.setScalar(1 - cycle / 3.5);
+    });
+  });
+
+  const towerPole = makeCelMesh(new THREE.CylinderGeometry(0.45, 0.6, 10.5, 8), PALETTE.salmon, 0.04);
+  towerPole.position.set(1.5, 6.2, -16.5);
+  const towerTop = makeCelMesh(new THREE.ConeGeometry(1.4, 1.5, 6), PALETTE.yellow, 0.05);
+  towerTop.position.set(1.5, 11.8, -16.5);
+  const dropRing = makeCelMesh(new THREE.TorusGeometry(1.05, 0.25, 6, 12), PALETTE.cobalt, 0.05);
+  dropRing.rotation.x = Math.PI / 2;
+  dropRing.position.set(1.5, 9.5, -16.5);
+  scene.add(towerPole, towerTop, dropRing);
+
+  animators.push((t) => {
+    const phase = t % 4.5;
+    if (phase < 2.5) {
+      dropRing.position.y = 2.5 + (phase / 2.5) * 7.8;
+    } else if (phase < 3.0) {
+      dropRing.position.y = 10.3;
+    } else if (phase < 3.4) {
+      const dropP = (phase - 3.0) / 0.4;
+      dropRing.position.y = 10.3 - dropP * dropP * 7.8;
+    } else {
+      dropRing.position.y = 2.5;
+    }
+  });
+
+  const monsterGroup = new THREE.Group();
+  monsterGroup.position.set(6.2, 1.8, -13.5);
+  const monsterHead = makeCelMesh(new THREE.SphereGeometry(1.1, 8, 8), PALETTE.teal, 0.05);
+  monsterHead.position.y = 1.1;
+  monsterGroup.add(monsterHead);
+  const tentacles = [];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const tent = makeCelMesh(new THREE.ConeGeometry(0.28, 2.2, 6), PALETTE.salmon, 0.05);
+    tent.position.set(Math.cos(a) * 1.3, 0.9, Math.sin(a) * 1.3);
+    tent.rotation.z = -Math.cos(a) * 0.4;
+    tent.rotation.x = Math.sin(a) * 0.4;
+    monsterGroup.add(tent);
+    tentacles.push({ mesh: tent, idx: i });
+  }
+  scene.add(monsterGroup);
+  animators.push((t) => {
+    monsterGroup.rotation.y = Math.sin(t * 1.2) * 0.35;
+    tentacles.forEach(tn => {
+      tn.mesh.scale.y = 0.85 + 0.25 * Math.sin(t * 4 + tn.idx);
+    });
+  });
+
+  // ZONE 3: ARABIAN KINGDOM
+  const palaceBase = makeCelMesh(new THREE.BoxGeometry(5.2, 2.8, 4.4), PALETTE.cream, 0.035);
+  palaceBase.position.set(14.8, 2.4, 0);
+  scene.add(palaceBase);
+
+  const domes = [
+    { x: 14.8, y: 4.8, z: 0, r: 1.55, h: 2.3 },
+    { x: 13.2, y: 4.2, z: 1.6, r: 0.9, h: 1.5 },
+    { x: 16.4, y: 4.2, z: -1.6, r: 0.9, h: 1.5 }
+  ];
+  domes.forEach(d => {
+    const dome = makeCelMesh(new THREE.SphereGeometry(d.r, 10, 8), PALETTE.yellow, 0.045);
+    dome.position.set(d.x, d.y, d.z);
+    const spire = makeCelMesh(new THREE.ConeGeometry(0.25, d.h * 0.7, 6), PALETTE.gold, 0.05);
+    spire.position.set(d.x, d.y + d.r + 0.4, d.z);
+    scene.add(dome, spire);
+  });
+
+  const palaceSparkle = createSparkleGlint(0.95);
+  palaceSparkle.position.set(14.8, 7.3, 0);
+  scene.add(palaceSparkle);
+  animators.push((t) => {
+    palaceSparkle.rotation.y = t * 2.5;
+    const pulse = 0.7 + 0.4 * Math.sin(t * 5);
+    palaceSparkle.scale.setScalar(pulse);
+  });
+
+  const rofStand = makeCelMesh(new THREE.BoxGeometry(0.6, 4.2, 2.4), PALETTE.cobalt, 0.04);
+  rofStand.position.set(17.5, 3.0, -4.5);
+  const rofRing = makeCelMesh(new THREE.TorusGeometry(2.1, 0.25, 8, 20), PALETTE.salmon, 0.045);
+  rofRing.position.set(17.5, 4.8, -4.5);
+  const rofCart = makeCelMesh(new THREE.BoxGeometry(0.65, 0.45, 1.1), PALETTE.yellow, 0.05);
+  rofRing.add(rofCart);
+  rofCart.position.set(0, -2.1, 0);
+  scene.add(rofStand, rofRing);
+  animators.push((t) => {
+    rofRing.rotation.z = t * 2.2;
+  });
+
+  // ZONE 4: AFRICAN SAFARI
+  const trackRadius = 6.2;
+  const trackCenter = new THREE.Vector3(0, 1.05, 14.5);
+  const track = makeCelMesh(new THREE.TorusGeometry(trackRadius, 0.14, 6, 28), PALETTE.ink, 0.02);
+  track.rotation.x = Math.PI / 2;
+  track.position.copy(trackCenter);
+  scene.add(track);
+
+  const trainGroup = new THREE.Group();
+  const loco = makeCelMesh(new THREE.BoxGeometry(1.1, 1.0, 1.8), PALETTE.salmon, 0.05);
+  loco.position.y = 0.6;
+  const chimney = makeCelMesh(new THREE.CylinderGeometry(0.22, 0.16, 0.7, 6), PALETTE.ink, 0.04);
+  chimney.position.set(0, 1.3, 0.55);
+  const carriage = makeCelMesh(new THREE.BoxGeometry(1.0, 0.85, 1.5), PALETTE.yellow, 0.05);
+  carriage.position.set(0, 0.55, -1.9);
+  trainGroup.add(loco, chimney, carriage);
+  scene.add(trainGroup);
+
+  animators.push((t) => {
+    const a = t * 0.65;
+    trainGroup.position.set(
+      trackCenter.x + Math.cos(a) * trackRadius,
+      1.05,
+      trackCenter.z + Math.sin(a) * trackRadius
+    );
+    trainGroup.rotation.y = -a;
+  });
+
+  [-2.2, 1.8].forEach((gx, i) => {
+    const gGroup = new THREE.Group();
+    gGroup.position.set(gx, 1.0, 13.5 + i * 1.4);
+    const body = makeCelMesh(new THREE.BoxGeometry(0.7, 0.7, 1.2), PALETTE.yellow, 0.05);
+    body.position.y = 1.2;
+    const neck = makeCelMesh(new THREE.BoxGeometry(0.32, 1.9, 0.32), PALETTE.yellow, 0.05);
+    neck.position.set(0, 2.3, 0.45);
+    neck.rotation.x = 0.18;
+    const head = makeCelMesh(new THREE.BoxGeometry(0.4, 0.35, 0.6), PALETTE.salmon, 0.05);
+    head.position.set(0, 3.25, 0.65);
+    gGroup.add(body, neck, head);
+    scene.add(gGroup);
+  });
+
+  // ZONE 5: WILD WEST
+  const saloon = makeCelMesh(new THREE.BoxGeometry(4.2, 2.5, 3.0), PALETTE.terracotta, 0.04);
+  saloon.position.set(-15.5, 2.25, 3.2);
+  const saloonSign = makeCelMesh(new THREE.BoxGeometry(3.6, 1.0, 0.3), PALETTE.cream, 0.04);
+  saloonSign.position.set(-15.5, 3.8, 4.65);
+  scene.add(saloon, saloonSign);
+
+  for (let w = -1.4; w <= 1.4; w += 0.7) {
+    const seam = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 2.3, 0.08),
+      new THREE.MeshBasicMaterial({ color: PALETTE.fineInk })
+    );
+    seam.position.set(-15.5 + w, 2.25, 4.72);
+    scene.add(seam);
+  }
+
+  const millTower = makeCelMesh(new THREE.CylinderGeometry(1.1, 1.5, 3.6, 8), PALETTE.cream, 0.04);
+  millTower.position.set(-16.8, 2.8, -2.8);
+  const millRoof = makeCelMesh(new THREE.ConeGeometry(1.4, 1.3, 8), PALETTE.cobalt, 0.04);
+  millRoof.position.set(-16.8, 5.2, -2.8);
+  const blades = new THREE.Group();
+  blades.position.set(-16.8, 4.1, -1.4);
+  for (let b = 0; b < 4; b++) {
+    const blade = makeCelMesh(new THREE.BoxGeometry(0.32, 2.1, 0.1), PALETTE.yellow, 0.05);
+    blade.rotation.z = (b * Math.PI) / 2;
+    blade.position.set(Math.sin((b * Math.PI) / 2) * 1.0, Math.cos((b * Math.PI) / 2) * 1.0, 0);
+    blades.add(blade);
+  }
+  scene.add(millTower, millRoof, blades);
+  animators.push((t) => {
+    blades.rotation.z = t * 1.5;
+  });
+
+  const uTrackLeft = makeCelMesh(new THREE.BoxGeometry(0.45, 8.2, 0.45), PALETTE.yellow, 0.04);
+  uTrackLeft.position.set(-19.2, 5.0, 1.2);
+  uTrackLeft.rotation.z = 0.18;
+  const uTrackRight = makeCelMesh(new THREE.BoxGeometry(0.45, 8.2, 0.45), PALETTE.yellow, 0.04);
+  uTrackRight.position.set(-13.8, 5.0, 1.2);
+  uTrackRight.rotation.z = -0.18;
+  scene.add(uTrackLeft, uTrackRight);
+
+  // ZONE 6: LEOFOO WATER PARK
+  const greekWall = makeCelMesh(new THREE.BoxGeometry(3.8, 2.4, 3.0), PALETTE.cream, 0.04);
+  greekWall.position.set(-13.5, 2.2, -12.8);
+  const greekDome = makeCelMesh(new THREE.SphereGeometry(1.4, 10, 8), PALETTE.cobalt, 0.045);
+  greekDome.position.set(-13.5, 3.6, -12.8);
+  scene.add(greekWall, greekDome);
+
+  const ufoBowl = makeCelMesh(new THREE.ConeGeometry(2.6, 1.6, 12, 1, true), PALETTE.periwinkle, 0.04);
+  ufoBowl.rotation.x = Math.PI;
+  ufoBowl.position.set(-17.2, 4.5, -14.8);
+  const ufoPole = makeCelMesh(new THREE.CylinderGeometry(0.4, 0.5, 3.8, 8), PALETTE.cream, 0.04);
+  ufoPole.position.set(-17.2, 2.7, -14.8);
+  const waterPool = makeCelMesh(new THREE.CylinderGeometry(3.0, 3.0, 0.25, 14), PALETTE.cobalt, 0.03);
+  waterPool.position.set(-16.5, 1.05, -14.2);
+  scene.add(ufoBowl, ufoPole, waterPool);
+
+  // NIGHT FIREFLIES
+  const firefliesGroup = new THREE.Group();
+  firefliesGroup.visible = false;
+  scene.add(firefliesGroup);
+
+  const fireflyData = [];
+  const ffBodyGeo = new THREE.SphereGeometry(0.11, 6, 6);
+  const ffBodyMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink });
+  const ffTailGeo = new THREE.SphereGeometry(0.16, 8, 8);
+  const ffHaloGeo = new THREE.SphereGeometry(0.42, 8, 8);
+
+  const ffAnchors = [
+    [0, 2.4, 14.5],
+    [0, 2.5, 0],
+    [-2.5, 3.0, -13.5],
+    [-14.5, 2.8, -12.5],
+    [13.5, 2.8, 2.0],
+    [-14.5, 2.8, 2.5]
+  ];
+
+  for (let i = 0; i < fireflyCount; i++) {
+    const anchor = ffAnchors[i % ffAnchors.length];
+    const ffUnit = new THREE.Group();
+
+    const body = new THREE.Mesh(ffBodyGeo, ffBodyMat);
+    body.position.x = -0.1;
+
+    const tailMat = new THREE.MeshBasicMaterial({
+      color: PALETTE.yellow,
+      transparent: true,
+      opacity: 0.95
+    });
+    const tail = new THREE.Mesh(ffTailGeo, tailMat);
+    tail.position.x = 0.08;
+
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: PALETTE.cream,
+      transparent: true,
+      opacity: 0.35
+    });
+    const halo = new THREE.Mesh(ffHaloGeo, haloMat);
+    halo.position.x = 0.08;
+
+    ffUnit.add(body, tail, halo);
+    firefliesGroup.add(ffUnit);
+
+    fireflyData.push({
+      unit: ffUnit,
+      tailMat,
+      haloMat,
+      halo,
+      cx: anchor[0] + (Math.random() - 0.5) * 9,
+      cy: anchor[1] + Math.random() * 3.2,
+      cz: anchor[2] + (Math.random() - 0.5) * 9,
+      radius: 0.8 + Math.random() * 1.8,
+      speed: 0.6 + Math.random() * 0.9,
+      blinkSpeed: 2.2 + Math.random() * 3.2,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  animators.push((t) => {
+    if (!firefliesGroup.visible) return;
+    fireflyData.forEach(ff => {
+      const ang = t * ff.speed + ff.phase;
+      ff.unit.position.set(
+        ff.cx + Math.cos(ang) * ff.radius,
+        ff.cy + Math.sin(t * 1.7 + ff.phase) * 0.65,
+        ff.cz + Math.sin(ang) * ff.radius
+      );
+      ff.unit.rotation.y = -ang;
+
+      const glow = 0.55 + 0.45 * Math.sin(t * ff.blinkSpeed + ff.phase);
+      ff.tailMat.opacity = 0.35 + 0.65 * glow;
+      ff.haloMat.opacity = 0.08 + 0.38 * glow;
+      ff.halo.scale.setScalar(0.75 + 0.55 * glow);
+    });
+  });
+
+  // ZONE FLOATING SIGNS
+  const labelOffsets = {
+    central: [0, 6.2, 0],
+    pacific: [0, 11.2, -15.5],
+    arabian: [15.0, 8.8, 0],
+    african: [0, 6.5, 14.5],
+    west: [-16.2, 8.5, 1.5],
+    water: [-15.2, 7.6, -13.8]
+  };
+  ZONES.forEach(z => {
+    const lbl = createZoneLabel(z.name, z.en, '#ffe21a');
+    lbl.position.set(...labelOffsets[z.id]);
+    scene.add(lbl);
+  });
+
+  // INTERACTIVE COLLECTIBLE STAMPS & TREASURES
+  const itemObjects = {};
+
+  QUEST_ITEMS.forEach((item, idx) => {
+    const holder = new THREE.Group();
+    holder.position.set(...item.pos);
+
+    let coreMesh;
+    if (item.type === 'stamp') {
+      coreMesh = makeCelMesh(new THREE.CylinderGeometry(0.85, 0.85, 0.32, 8), item.color, 0.06);
+      coreMesh.rotation.x = Math.PI / 2;
+    } else {
+      coreMesh = makeCelMesh(new THREE.OctahedronGeometry(0.78, 0), item.color, 0.06);
+    }
+    coreMesh.userData = { questId: item.id };
+    holder.add(coreMesh);
+    clickableMeshes.push(coreMesh);
+
+    const hitSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(1.45, 8, 8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitSphere.userData = { questId: item.id };
+    holder.add(hitSphere);
+    clickableMeshes.push(hitSphere);
+
+    const glint = createSparkleGlint(0.65);
+    glint.position.y = 1.25;
+    holder.add(glint);
+
+    scene.add(holder);
+    itemObjects[item.id] = { holder, coreMesh, glint, collected: false, collectAnim: 0, basePosY: item.pos[1] };
+
+    animators.push((t) => {
+      const obj = itemObjects[item.id];
+      if (!obj.collected) {
+        obj.holder.position.y = obj.basePosY + Math.sin(t * 3 + idx) * 0.28;
+        obj.coreMesh.rotation.y = t * 2.2;
+        obj.glint.rotation.y = -t * 3.0;
+        const gScale = 0.75 + 0.35 * Math.sin(t * 6 + idx);
+        obj.glint.scale.setScalar(gScale);
+      } else if (obj.collectAnim < 1) {
+        obj.collectAnim += 0.06;
+        const s = Math.sin(obj.collectAnim * Math.PI) * 1.8;
+        obj.holder.scale.setScalar(Math.max(0.01, s));
+        obj.holder.position.y += 0.12;
+        if (obj.collectAnim >= 1) {
+          obj.holder.visible = false;
+        }
+      }
+    });
+  });
+
+  return { animators, clickableMeshes, itemObjects, firefliesGroup };
+}
+
+
+
+
+// Adjust SVG size for mobile portrait frame
+const _origGetHabiSVG = getHabiSVG;
+getHabiSVG = function(mood = 'happy') {
+  return _origGetHabiSVG(mood).replace('width="112" height="112"', 'width="68" height="68"');
+};
+
+// ==========================================
+// MOBILE SCENE & TOUCH CONTROLS SETUP
+// ==========================================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.daySky);
+scene.fog = new THREE.Fog(PALETTE.daySky, 48, 125);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 250);
+camera.position.set(0, 36, 46);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.06;
+controls.minDistance = 9;
+controls.maxDistance = 76;
+
+const hemiLight = new THREE.HemisphereLight(0xdcebff, 0x5c6bc0, 0.78);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xfff5db, 0.95);
+dirLight.position.set(24, 38, 22);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.camera.near = 5;
+dirLight.shadow.camera.far = 110;
+const d = 30;
+dirLight.shadow.camera.left = -d;
+dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d;
+dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+
+// Radiant Moon
+const moonGroup = new THREE.Group();
+const moonCore = new THREE.Mesh(
+  new THREE.SphereGeometry(3.4, 20, 20),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+const moonInnerGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(4.4, 20, 20),
+  new THREE.MeshBasicMaterial({ color: 0xffe21a, transparent: true, opacity: 0.55 })
+);
+const moonOuterHalo = new THREE.Mesh(
+  new THREE.SphereGeometry(6.2, 20, 20),
+  new THREE.MeshBasicMaterial({ color: 0xfff3a1, transparent: true, opacity: 0.25 })
+);
+const moonSparkle = createSparkleGlint(1.6);
+moonSparkle.position.set(2.8, 2.6, 1.5);
+const moonPointLight = new THREE.PointLight(0xffe21a, 1.05, 110);
+moonGroup.add(moonCore, moonInnerGlow, moonOuterHalo, moonSparkle, moonPointLight);
+moonGroup.position.set(-22, 32, -28);
+moonGroup.visible = false;
+scene.add(moonGroup);
+
+const world = buildLeofooWorld(scene, 42);
+const habi3D = build3DHabiMascot(scene);
+
+// ==========================================
+// GAME STATE & VIRTUAL ANALOG JOYSTICK ENGINE
+// ==========================================
+const state = {
+  collected: new Set(),
+  isNight: false,
+  timedMode: false,
+  timeLeft: 120,
+  timerInterval: null,
+  camTween: null,
+  autoFollowCam: true,
+  currentTargetItem: QUEST_ITEMS[0],
+  guideTimeout: null,
+  typeInterval: null,
+  keys: { up: false, down: false, left: false, right: false },
+  joyVec: { x: 0, y: 0, active: false }, // x: -1..1 (left/right), y: -1..1 (forward/back)
+  manualControlActive: false
+};
+
+// Virtual Joystick Touch/Pointer Handling (Multi-touch safe via pointerId)
+const joyZone = document.getElementById('joystick-zone');
+const joyBase = document.getElementById('joystick-base');
+const joyKnob = document.getElementById('joystick-knob');
+const MAX_JOY_RADIUS = 38;
+let activeJoyPointerId = null;
+
+function updateJoystickFromEvent(clientX, clientY) {
+  const rect = joyBase.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  let dx = clientX - centerX;
+  let dy = clientY - centerY;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > MAX_JOY_RADIUS) {
+    dx = (dx / dist) * MAX_JOY_RADIUS;
+    dy = (dy / dist) * MAX_JOY_RADIUS;
+  }
+
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+  // Deadzone 12%
+  const normDist = Math.min(dist, MAX_JOY_RADIUS) / MAX_JOY_RADIUS;
+  if (normDist < 0.12) {
+    state.joyVec.x = 0;
+    state.joyVec.y = 0;
+  } else {
+    state.joyVec.x = dx / MAX_JOY_RADIUS;
+    state.joyVec.y = -dy / MAX_JOY_RADIUS; // Up on screen = positive forward
+  }
+}
+
+function resetJoystick() {
+  activeJoyPointerId = null;
+  state.joyVec.active = false;
+  state.joyVec.x = 0;
+  state.joyVec.y = 0;
+  joyZone.classList.remove('active');
+  joyKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joyZone.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (activeJoyPointerId !== null) return;
+  activeJoyPointerId = e.pointerId;
+  joyZone.setPointerCapture(e.pointerId);
+  state.joyVec.active = true;
+  state.manualControlActive = true;
+  state.camTween = null;
+  joyZone.classList.add('active');
+  updateJoystickFromEvent(e.clientX, e.clientY);
+});
+
+joyZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== activeJoyPointerId) return;
+  e.preventDefault();
+  e.stopPropagation();
+  updateJoystickFromEvent(e.clientX, e.clientY);
+});
+
+joyZone.addEventListener('pointerup', (e) => {
+  if (e.pointerId !== activeJoyPointerId) return;
+  e.preventDefault();
+  resetJoystick();
+});
+
+joyZone.addEventListener('pointercancel', (e) => {
+  if (e.pointerId === activeJoyPointerId) resetJoystick();
+});
+
+// Also support keyboard arrows if user attaches a Bluetooth keyboard on tablet/phone
+window.addEventListener('keydown', (e) => {
+  let pressed = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { state.keys.up = true; pressed = true; }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') { state.keys.down = true; pressed = true; }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { state.keys.left = true; pressed = true; }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { state.keys.right = true; pressed = true; }
+  if (pressed) { state.manualControlActive = true; state.camTween = null; }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.up = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') state.keys.down = false;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+});
+
+const MOOD_LABELS = {
+  happy: '熱情導覽',
+  excited: '超級開心',
+  thinking: '尋找線索',
+  celebrate: '傳奇慶典'
+};
+
+function setHabiDialogue(mood, htmlText, nextTargetLabel = null) {
+  // Mobile HUD dialogue card disabled for maximum 3D map viewport clarity
+}
+
+function guideHabiToItem(item, customSpeech = null, forceCam = false) {
+  if (!item) return;
+  state.manualControlActive = false;
+  state.currentTargetItem = item;
+  const zoneObj = ZONES.find(z => z.id === item.zone);
+
+  const destX = item.pos[0] + item.standOffset[0];
+  const destZ = item.pos[2] + item.standOffset[2];
+  habi3D.targetPos.set(destX, 1.05, destZ);
+  habi3D.isMoving = true;
+
+  const speech = customSpeech || `前往<strong>【${zoneObj.name}】</strong>！${item.guideTip}`;
+  setHabiDialogue('thinking', speech, `${item.name}（${zoneObj.name}）`);
+
+  if (state.autoFollowCam || forceCam) {
+    flyTo(
+      [item.pos[0] + 6, 18, item.pos[2] + 17],
+      [item.pos[0], 2.0, item.pos[2]]
+    );
+  }
+}
+
+function getNextUncollectedItem() {
+  return QUEST_ITEMS.find(it => !state.collected.has(it.id)) || null;
+}
+
+function renderPassport() {
+  const list = document.getElementById('passport-list');
+  list.innerHTML = '';
+  ZONES.forEach(z => {
+    const stampItem = QUEST_ITEMS.find(i => i.zone === z.id && i.type === 'stamp');
+    const trItem = QUEST_ITEMS.find(i => i.zone === z.id && i.type === 'treasure');
+    const hasStamp = state.collected.has(stampItem.id);
+    const hasTr = state.collected.has(trItem.id);
+
+    const card = document.createElement('div');
+    card.className = 'zone-card';
+    card.innerHTML = `
+      <div class="zone-card-top">
+        <span class="zone-title">${z.name}</span>
+        <div class="badges">
+          <span class="badge ${hasStamp ? 'got-stamp' : ''}">${hasStamp ? '★ 已蓋章' : '☆ 印章'}</span>
+          <span class="badge ${hasTr ? 'got-tr' : ''}">${hasTr ? '💎 已尋獲' : '？ 寶物'}</span>
+        </div>
+      </div>
+      <div class="clue-text">線索：${z.clue}</div>
+    `;
+    card.onclick = () => {
+      document.getElementById('passport-panel').classList.remove('open');
+      flyTo(z.camPos, z.target);
+    };
+    list.appendChild(card);
+  });
+  document.getElementById('collected-count').textContent = state.collected.size;
+}
+
+const zoneBar = document.getElementById('zone-bar');
+ZONES.forEach(z => {
+  const btn = document.createElement('button');
+  btn.className = 'btn-m';
+  btn.textContent = z.name;
+  btn.onclick = () => flyTo(z.camPos, z.target);
+  zoneBar.appendChild(btn);
+});
+zoneBar.querySelector('[data-zone="overview"]').onclick = () => flyTo([0, 36, 46], [0, 0, 0]);
+
+function flyTo(posArr, targetArr) {
+  state.camTween = {
+    startPos: camera.position.clone(),
+    endPos: new THREE.Vector3(...posArr),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(...targetArr),
+    t: 0
+  };
+}
+
+let captionTimeout = null;
+function showCaption(title, desc) {
+  const el = document.getElementById('cel-caption');
+  document.getElementById('cap-title').textContent = title;
+  document.getElementById('cap-desc').textContent = desc;
+  el.classList.add('show');
+  clearTimeout(captionTimeout);
+  captionTimeout = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function collectQuestItem(questId) {
+  if (state.collected.has(questId)) return;
+  const item = QUEST_ITEMS.find(i => i.id === questId);
+  if (!item) return;
+
+  state.collected.add(questId);
+  world.itemObjects[questId].collected = true;
+  renderPassport();
+
+  habi3D.celebrateTimer = 1.6;
+  const prefix = item.type === 'stamp' ? '💮 蓋章：' : '✨ 寶物：';
+  showCaption(prefix + item.name, item.desc);
+
+  clearTimeout(state.guideTimeout);
+
+  if (state.collected.size === QUEST_ITEMS.length) {
+    stopTimer();
+    const usedSec = 120 - state.timeLeft;
+    habi3D.isMoving = false;
+    habi3D.celebrateTimer = 6.0;
+
+    setHabiDialogue(
+      'celebrate',
+      `太神啦！集齊全部 <strong>6 枚紀念章</strong>與 <strong>6 件寶物</strong>！頒發「六福村傳奇探險家」最高榮譽給你！`,
+      '全園 12/12 制霸完成！🎉'
+    );
+
+    if (state.autoFollowCam) flyTo([0, 20, 25], [0, 1.5, 2]);
+
+    state.guideTimeout = setTimeout(() => {
+      document.getElementById('modal-title').textContent = '🎉 傳奇探險家誕生！';
+      document.getElementById('modal-body').textContent = state.timedMode
+        ? `太神啦！你在 ${usedSec} 秒內集齊了全部 6 枚紀念章與 6 件隱藏寶物！`
+        : '恭喜你集齊了六福村全部 6 枚紀念章與 6 件隱藏寶物！';
+      document.getElementById('result-modal').style.display = 'flex';
+    }, 1700);
+    return;
+  }
+
+  const praiseText = item.type === 'stamp'
+    ? `蓋章成功！獲得<strong>【${item.name}】</strong>！繼續滑動左下角搖桿尋找下一個目標吧！`
+    : `哇！找到<strong>【${item.name}】</strong>了！${item.desc}`;
+  setHabiDialogue('excited', praiseText);
+
+  // Pure manual exploration on mobile: keep Habi right where the player steers him
+}
+
+// Tap directly on 3D collectible items as well
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerId === activeJoyPointerId) return;
+  downPos = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.pointerId === activeJoyPointerId) return;
+  const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  if (dist > 10) return;
+
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(world.clickableMeshes, false);
+  if (hits.length > 0) {
+    const qid = hits[0].object.userData.questId;
+    if (qid) collectQuestItem(qid);
+  }
+});
+
+function stopTimer() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = null;
+  document.getElementById('timer-pill').classList.remove('timer-urgent');
+}
+
+function startIntroGuide() {
+  clearTimeout(state.guideTimeout);
+  state.manualControlActive = true;
+  habi3D.group.position.set(1.5, 1.05, 3.2);
+  habi3D.targetPos.set(1.5, 1.05, 3.2);
+  habi3D.isMoving = false;
+  showCaption('🐾 滑動左下角搖桿出發！', '操控哈比靠近發光印章與寶物即可收集');
+  if (state.autoFollowCam) {
+    flyTo([1.5, 19, 21], [1.5, 1.5, 3.2]);
+  }
+}
+
+function resetGame(startTimed) {
+  stopTimer();
+  state.collected.clear();
+  Object.values(world.itemObjects).forEach(obj => {
+    obj.collected = false;
+    obj.collectAnim = 0;
+    obj.holder.visible = true;
+    obj.holder.scale.setScalar(1);
+    obj.holder.position.y = obj.basePosY;
+  });
+  renderPassport();
+  document.getElementById('result-modal').style.display = 'none';
+
+  state.timedMode = startTimed;
+  if (startTimed) {
+    state.timeLeft = 120;
+    document.getElementById('timer-text').textContent = '120秒';
+    showCaption('⏱️ 120 秒限時尋寶開始！', '滑動左下角搖桿快速收集全園 12 件寶物！');
+    state.timerInterval = setInterval(() => {
+      state.timeLeft--;
+      document.getElementById('timer-text').textContent = state.timeLeft + '秒';
+      if (state.timeLeft <= 15) {
+        document.getElementById('timer-pill').classList.add('timer-urgent');
+      }
+      if (state.timeLeft <= 0) {
+        stopTimer();
+        setHabiDialogue('thinking', '時間到啦！別灰心，再挑戰一次一定能破關！');
+        document.getElementById('modal-title').textContent = '⏰ 時間到！';
+        document.getElementById('modal-body').textContent = `本次共收集了 ${state.collected.size} / 12 個印章與寶物，要再挑戰一次嗎？`;
+        document.getElementById('result-modal').style.display = 'flex';
+      }
+    }, 1000);
+  } else {
+    document.getElementById('timer-text').textContent = '漫遊';
+  }
+  startIntroGuide();
+}
+
+document.getElementById('btn-timed').onclick = () => resetGame(true);
+document.getElementById('btn-restart').onclick = () => resetGame(true);
+document.getElementById('btn-continue').onclick = () => {
+  document.getElementById('result-modal').style.display = 'none';
+};
+
+document.getElementById('btn-autofollow').onclick = (e) => {
+  state.autoFollowCam = !state.autoFollowCam;
+  if (state.autoFollowCam) {
+    e.target.textContent = '🎥 跟隨：開';
+    e.target.classList.add('active');
+    flyTo([habi3D.group.position.x + 4, 18, habi3D.group.position.z + 16], [habi3D.group.position.x, 1.8, habi3D.group.position.z]);
+  } else {
+    e.target.textContent = '🎥 跟隨：關';
+    e.target.classList.remove('active');
+  }
+};
+
+document.getElementById('btn-focus-habi').onclick = () => {
+  flyTo(
+    [habi3D.group.position.x + 4, 18, habi3D.group.position.z + 16],
+    [habi3D.group.position.x, 1.8, habi3D.group.position.z]
+  );
+};
+
+document.getElementById('btn-theme').onclick = (e) => {
+  state.isNight = !state.isNight;
+  if (state.isNight) {
+    scene.background = new THREE.Color(PALETTE.nightSky);
+    scene.fog.color.set(PALETTE.nightSky);
+    hemiLight.color.set(0x3b5998);
+    hemiLight.groundColor.set(0x0d142b);
+    hemiLight.intensity = 0.35;
+    dirLight.color.set(0x9fb8eb);
+    dirLight.intensity = 0.42;
+    moonGroup.visible = true;
+    world.firefliesGroup.visible = true;
+    e.target.textContent = '☀️ 日景';
+    showCaption('🌙 切換至夜景模式', '明月高掛，草叢裡出現了發光螢火蟲！');
+    setHabiDialogue('happy', '月亮升起來囉！快看草叢裡有發光<strong>螢火蟲</strong>在飛舞，晚上的六福村是不是超浪漫呢？');
+  } else {
+    scene.background = new THREE.Color(PALETTE.daySky);
+    scene.fog.color.set(PALETTE.daySky);
+    hemiLight.color.set(0xdcebff);
+    hemiLight.groundColor.set(0x5c6bc0);
+    hemiLight.intensity = 0.78;
+    dirLight.color.set(0xfff5db);
+    dirLight.intensity = 0.95;
+    moonGroup.visible = false;
+    world.firefliesGroup.visible = false;
+    e.target.textContent = '🌙 夜景';
+    setHabiDialogue('happy', '陽光普照的白天模式回來囉！繼續滑動搖桿找齊寶物吧！');
+  }
+};
+
+document.getElementById('btn-open-passport').onclick = () => {
+  document.getElementById('passport-panel').classList.add('open');
+};
+document.getElementById('btn-close-passport').onclick = () => {
+  document.getElementById('passport-panel').classList.remove('open');
+};
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+renderPassport();
+setTimeout(startIntroGuide, 650);
+
+const clock = new THREE.Clock();
+let prevTime = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = Math.min(t - prevTime, 0.05);
+  prevTime = t;
+
+  world.animators.forEach(fn => fn(t));
+
+  // Compute combined 360-degree analog joystick + optional keyboard vector
+  let inputX = state.joyVec.x;
+  let inputY = state.joyVec.y;
+  if (state.keys.right) inputX += 1;
+  if (state.keys.left) inputX -= 1;
+  if (state.keys.up) inputY += 1;
+  if (state.keys.down) inputY -= 1;
+
+  const inputMag = Math.min(1, Math.hypot(inputX, inputY));
+
+  if (inputMag > 0.05) {
+    const camForward = new THREE.Vector3();
+    camera.getWorldDirection(camForward);
+    camForward.y = 0;
+    if (camForward.lengthSq() > 0.0001) camForward.normalize();
+    else camForward.set(0, 0, -1);
+
+    const camRight = new THREE.Vector3(-camForward.z, 0, camForward.x);
+    const moveDir = new THREE.Vector3()
+      .addScaledVector(camForward, inputY)
+      .addScaledVector(camRight, inputX)
+      .normalize();
+
+    // Analog proportional speed (push further = run faster)
+    const speed = 13.5 * inputMag;
+    const dx = moveDir.x * speed * dt;
+    const dz = moveDir.z * speed * dt;
+
+    let nextX = habi3D.group.position.x + dx;
+    let nextZ = habi3D.group.position.z + dz;
+    const r = Math.hypot(nextX, nextZ);
+    if (r > 21.6) {
+      nextX = (nextX / r) * 21.6;
+      nextZ = (nextZ / r) * 21.6;
+    }
+    const actualDx = nextX - habi3D.group.position.x;
+    const actualDz = nextZ - habi3D.group.position.z;
+
+    habi3D.group.position.x = nextX;
+    habi3D.group.position.z = nextZ;
+    habi3D.targetPos.set(nextX, 1.05, nextZ);
+    habi3D.isMoving = true;
+
+    const targetRotY = Math.atan2(moveDir.x, moveDir.z);
+    let diff = targetRotY - habi3D.group.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    habi3D.group.rotation.y += diff * 0.25;
+
+    habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 15)) * (0.45 * inputMag);
+    habi3D.rightArm.rotation.z = -1.1 + Math.sin(t * 15) * 0.75;
+    habi3D.leftArm.rotation.z = 1.1 + Math.sin(t * 15) * 0.75;
+
+    if (state.autoFollowCam) {
+      camera.position.x += actualDx;
+      camera.position.z += actualDz;
+      controls.target.x += actualDx;
+      controls.target.z += actualDz;
+    }
+  } else if (!state.manualControlActive) {
+    const toDest = new THREE.Vector3().subVectors(habi3D.targetPos, habi3D.group.position);
+    toDest.y = 0;
+    const dist = toDest.length();
+
+    if (dist > 0.12) {
+      habi3D.isMoving = true;
+      const moveStep = Math.min(dist, dt * 11.5);
+      toDest.normalize();
+      habi3D.group.position.x += toDest.x * moveStep;
+      habi3D.group.position.z += toDest.z * moveStep;
+      habi3D.group.rotation.y = Math.atan2(toDest.x, toDest.z);
+      habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 14)) * 0.45;
+    } else {
+      habi3D.isMoving = false;
+      const lookAngle = Math.atan2(camera.position.x - habi3D.group.position.x, camera.position.z - habi3D.group.position.z);
+      habi3D.group.rotation.y += (lookAngle - habi3D.group.rotation.y) * 0.1;
+
+      if (habi3D.celebrateTimer > 0) {
+        habi3D.celebrateTimer -= dt;
+        habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 11)) * 0.85;
+        habi3D.rightArm.rotation.z = -2.4 + Math.sin(t * 16) * 0.45;
+        habi3D.leftArm.rotation.z = 2.4 - Math.sin(t * 16) * 0.45;
+      } else {
+        habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 4.2)) * 0.18;
+        habi3D.rightArm.rotation.z = -2.2 + Math.sin(t * 7.5) * 0.35;
+        habi3D.leftArm.rotation.z = 0.65;
+      }
+    }
+  } else {
+    habi3D.isMoving = false;
+    if (habi3D.celebrateTimer > 0) {
+      habi3D.celebrateTimer -= dt;
+      habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 11)) * 0.85;
+      habi3D.rightArm.rotation.z = -2.4 + Math.sin(t * 16) * 0.45;
+      habi3D.leftArm.rotation.z = 2.4 - Math.sin(t * 16) * 0.45;
+    } else {
+      habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 4.2)) * 0.18;
+      habi3D.rightArm.rotation.z = -2.2 + Math.sin(t * 7.5) * 0.35;
+      habi3D.leftArm.rotation.z = 0.65;
+    }
+  }
+
+  // Proximity auto-collect when Habi walks close to any stamp or treasure
+  for (let i = 0; i < QUEST_ITEMS.length; i++) {
+    const qItem = QUEST_ITEMS[i];
+    if (!state.collected.has(qItem.id)) {
+      const dItem = Math.hypot(
+        habi3D.group.position.x - qItem.pos[0],
+        habi3D.group.position.z - qItem.pos[2]
+      );
+      if (dItem < 2.2) {
+        collectQuestItem(qItem.id);
+        break;
+      }
+    }
+  }
+
+  habi3D.beacon.rotation.y = t * 2.8;
+  habi3D.beacon.scale.setScalar(0.85 + 0.25 * Math.sin(t * 5));
+
+  if (moonGroup.visible) {
+    const mPulse = 0.95 + 0.12 * Math.sin(t * 2.2);
+    moonOuterHalo.scale.setScalar(mPulse);
+    moonSparkle.rotation.y = t * 1.8;
+  }
+
+  if (state.camTween) {
+    state.camTween.t += 0.045;
+    const ease = 1 - Math.pow(1 - Math.min(state.camTween.t, 1), 3);
+    camera.position.lerpVectors(state.camTween.startPos, state.camTween.endPos, ease);
+    controls.target.lerpVectors(state.camTween.startTarget, state.camTween.endTarget, ease);
+    if (state.camTween.t >= 1) state.camTween = null;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
