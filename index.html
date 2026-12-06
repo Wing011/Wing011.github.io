@@ -491,6 +491,67 @@ a:hover { color: var(--ink); }
   color: var(--ink);
 }
 
+/* ===== 作品展示卡片（六福村尋寶遊戲等） ===== */
+.works-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.works-card:hover {
+  box-shadow: 0 6px 24px rgba(0,0,0,0.05);
+  transform: translateY(-1px);
+}
+.works-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.works-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.works-date {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--clay);
+  background: var(--warm-lt);
+  padding: 3px 12px;
+  border-radius: 20px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.works-excerpt {
+  font-size: 14px;
+  color: var(--text-mid);
+  line-height: 1.9;
+  margin-bottom: 14px;
+}
+.works-link {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--sage-dk);
+  background: transparent;
+  border: 1px solid var(--sage-lt);
+  padding: 5px 16px;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+.works-link:hover {
+  background: var(--sage-bg);
+  border-color: var(--sage);
+  color: var(--ink);
+}
+
 @media (max-width: 768px) {
   .site-wrap {
     grid-template-columns: 1fr;
@@ -602,6 +663,17 @@ a:hover { color: var(--ink); }
         <p>給自己一段不被打擾的空白，並不是逃避生活，而是讓心裡的雜質慢慢沉澱下來，分清楚哪些事真的重要，哪些只是暫時的喧囂。</p>
       </div>
       <button type="button" class="post-more read-toggle" aria-expanded="false">繼續閱讀 →</button>
+    </article>
+
+    <h2 class="section-title">互動小遊戲</h2>
+
+    <article class="works-card">
+      <div class="works-card-head">
+        <h3 class="works-title">六福村園區地圖｜哈比帶路尋寶集章</h3>
+        <span class="works-date">2026.12.06</span>
+      </div>
+      <p class="works-excerpt">瀏覽 3D 六福村園區地圖，跟著哈比路線走訪六大園區蒐集紀念章，並找出 6 件隱藏寶物，集滿全部即可過關。</p>
+      <a class="works-link" href="leofoo-quest-desktop-v2.html" target="_blank" rel="noopener">立即試玩 →</a>
     </article>
 
     <section class="main-feature-card" id="sudoku-widget">
