@@ -415,7 +415,7 @@
     <div class="habi-speech" id="habi-speech-text">正在準備六福村探險地圖...</div>
     <div class="habi-footer">
       <span id="habi-next-target">目前目標：中央廣場紀念章</span>
-      <span>全自動導覽中 ✨</span>
+      <span>⌨️ 方向鍵 / WASD 自由移動哈比</span>
     </div>
   </div>
 </div>
@@ -1337,8 +1337,36 @@ const state = {
   autoFollowCam: true,
   currentTargetItem: QUEST_ITEMS[0],
   guideTimeout: null,
-  typeInterval: null
+  typeInterval: null,
+  keys: { up: false, down: false, left: false, right: false },
+  manualControlActive: false
 };
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  let pressed = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { state.keys.up = true; pressed = true; }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') { state.keys.down = true; pressed = true; }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { state.keys.left = true; pressed = true; }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { state.keys.right = true; pressed = true; }
+  if (pressed) {
+    state.manualControlActive = true;
+    state.camTween = null;
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.up = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') state.keys.down = false;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+});
+
+window.addEventListener('blur', () => {
+  state.keys.up = state.keys.down = state.keys.left = state.keys.right = false;
+});
 
 const MOOD_LABELS = {
   happy: '熱情導覽',
@@ -1369,6 +1397,7 @@ function setHabiDialogue(mood, htmlText, nextTargetLabel = null) {
 
 function guideHabiToItem(item, customSpeech = null, forceCam = false) {
   if (!item) return;
+  state.manualControlActive = false;
   state.currentTargetItem = item;
   const zoneObj = ZONES.find(z => z.id === item.zone);
 
@@ -1687,38 +1716,123 @@ function animate() {
 
   world.animators.forEach(fn => fn(t));
 
-  // Animate 3D Habi Mascot (Running pathfinding, waving, bouncing, celebrating)
-  const toDest = new THREE.Vector3().subVectors(habi3D.targetPos, habi3D.group.position);
-  toDest.y = 0;
-  const dist = toDest.length();
+  // Animate 3D Habi Mascot (Keyboard manual control + Auto pathfinding + Proximity pickup)
+  const manualInput = state.keys.up || state.keys.down || state.keys.left || state.keys.right;
 
-  if (dist > 0.12) {
-    habi3D.isMoving = true;
-    const moveStep = Math.min(dist, dt * 11.5);
-    toDest.normalize();
-    habi3D.group.position.x += toDest.x * moveStep;
-    habi3D.group.position.z += toDest.z * moveStep;
-    // Face direction of travel
-    const targetRotY = Math.atan2(toDest.x, toDest.z);
-    habi3D.group.rotation.y = targetRotY;
-    // Energetic running hop
-    habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 14)) * 0.45;
+  if (manualInput) {
+    // Camera-relative horizontal forward & right vectors
+    const camForward = new THREE.Vector3();
+    camera.getWorldDirection(camForward);
+    camForward.y = 0;
+    if (camForward.lengthSq() > 0.0001) camForward.normalize();
+    else camForward.set(0, 0, -1);
+
+    const camRight = new THREE.Vector3(-camForward.z, 0, camForward.x);
+    const moveDir = new THREE.Vector3();
+    if (state.keys.up) moveDir.add(camForward);
+    if (state.keys.down) moveDir.sub(camForward);
+    if (state.keys.right) moveDir.add(camRight);
+    if (state.keys.left) moveDir.sub(camRight);
+
+    if (moveDir.lengthSq() > 0) {
+      moveDir.normalize();
+      const speed = 13.5;
+      const dx = moveDir.x * speed * dt;
+      const dz = moveDir.z * speed * dt;
+
+      let nextX = habi3D.group.position.x + dx;
+      let nextZ = habi3D.group.position.z + dz;
+      // Keep Habi safely on the hexagonal island (radius <= 21.6)
+      const r = Math.hypot(nextX, nextZ);
+      if (r > 21.6) {
+        nextX = (nextX / r) * 21.6;
+        nextZ = (nextZ / r) * 21.6;
+      }
+      const actualDx = nextX - habi3D.group.position.x;
+      const actualDz = nextZ - habi3D.group.position.z;
+
+      habi3D.group.position.x = nextX;
+      habi3D.group.position.z = nextZ;
+      habi3D.targetPos.set(nextX, 1.05, nextZ);
+      habi3D.isMoving = true;
+
+      // Smoothly turn Habi toward running direction
+      const targetRotY = Math.atan2(moveDir.x, moveDir.z);
+      let diff = targetRotY - habi3D.group.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      habi3D.group.rotation.y += diff * 0.25;
+
+      // Energetic running hop & swinging arms
+      habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 15)) * 0.45;
+      habi3D.rightArm.rotation.z = -1.1 + Math.sin(t * 15) * 0.75;
+      habi3D.leftArm.rotation.z = 1.1 + Math.sin(t * 15) * 0.75;
+
+      // Smooth camera follow while driving Habi with arrow keys
+      if (state.autoFollowCam) {
+        camera.position.x += actualDx;
+        camera.position.z += actualDz;
+        controls.target.x += actualDx;
+        controls.target.z += actualDz;
+      }
+    }
+  } else if (!state.manualControlActive) {
+    const toDest = new THREE.Vector3().subVectors(habi3D.targetPos, habi3D.group.position);
+    toDest.y = 0;
+    const dist = toDest.length();
+
+    if (dist > 0.12) {
+      habi3D.isMoving = true;
+      const moveStep = Math.min(dist, dt * 11.5);
+      toDest.normalize();
+      habi3D.group.position.x += toDest.x * moveStep;
+      habi3D.group.position.z += toDest.z * moveStep;
+      const targetRotY = Math.atan2(toDest.x, toDest.z);
+      habi3D.group.rotation.y = targetRotY;
+      habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 14)) * 0.45;
+    } else {
+      habi3D.isMoving = false;
+      const lookAngle = Math.atan2(camera.position.x - habi3D.group.position.x, camera.position.z - habi3D.group.position.z);
+      habi3D.group.rotation.y += (lookAngle - habi3D.group.rotation.y) * 0.1;
+
+      if (habi3D.celebrateTimer > 0) {
+        habi3D.celebrateTimer -= dt;
+        habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 11)) * 0.85;
+        habi3D.rightArm.rotation.z = -2.4 + Math.sin(t * 16) * 0.45;
+        habi3D.leftArm.rotation.z = 2.4 - Math.sin(t * 16) * 0.45;
+      } else {
+        habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 4.2)) * 0.18;
+        habi3D.rightArm.rotation.z = -2.2 + Math.sin(t * 7.5) * 0.35;
+        habi3D.leftArm.rotation.z = 0.65;
+      }
+    }
   } else {
+    // Standing idle after manual keyboard stop
     habi3D.isMoving = false;
-    // Face camera gently when standing by target
-    const lookAngle = Math.atan2(camera.position.x - habi3D.group.position.x, camera.position.z - habi3D.group.position.z);
-    habi3D.group.rotation.y += (lookAngle - habi3D.group.rotation.y) * 0.1;
-
     if (habi3D.celebrateTimer > 0) {
       habi3D.celebrateTimer -= dt;
       habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 11)) * 0.85;
       habi3D.rightArm.rotation.z = -2.4 + Math.sin(t * 16) * 0.45;
       habi3D.leftArm.rotation.z = 2.4 - Math.sin(t * 16) * 0.45;
     } else {
-      // Idle friendly bounce & wave
       habi3D.group.position.y = 1.05 + Math.abs(Math.sin(t * 4.2)) * 0.18;
       habi3D.rightArm.rotation.z = -2.2 + Math.sin(t * 7.5) * 0.35;
       habi3D.leftArm.rotation.z = 0.65;
+    }
+  }
+
+  // Proximity auto-collect when Habi runs close to any stamp or treasure
+  for (let i = 0; i < QUEST_ITEMS.length; i++) {
+    const qItem = QUEST_ITEMS[i];
+    if (!state.collected.has(qItem.id)) {
+      const dItem = Math.hypot(
+        habi3D.group.position.x - qItem.pos[0],
+        habi3D.group.position.z - qItem.pos[2]
+      );
+      if (dItem < 2.15) {
+        collectQuestItem(qItem.id);
+        break;
+      }
     }
   }
   habi3D.beacon.rotation.y = t * 2.8;
