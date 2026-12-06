@@ -334,6 +334,7 @@
     <div class="hud-chip ink-box" id="timer-pill">⏱️ <strong id="timer-text">漫遊</strong></div>
     <button class="btn-m btn-teal" id="btn-autofollow">🎥 跟隨：開</button>
     <button class="btn-m" id="btn-focus-habi">📍 找哈比</button>
+    <button class="btn-m" id="btn-music">🔊 音樂</button>
     <button class="btn-m btn-salmon" id="btn-timed">120秒</button>
     <button class="btn-m btn-cobalt" id="btn-theme">🌙 夜景</button>
   </div>
@@ -1272,6 +1273,158 @@ scene.add(moonGroup);
 const world = buildLeofooWorld(scene, 42);
 const habi3D = build3DHabiMascot(scene);
 
+
+// ==========================================
+// WEB AUDIO API OFF-LINE BGM & SFX ENGINE
+// ==========================================
+const SoundEngine = (() => {
+  let ctx = null;
+  let muted = false;
+  let bgmTimer = null;
+  let stepIndex = 0;
+  let isPlaying = false;
+
+  // Cheerful Theme Park Daytime Melody (C Major bouncy marimba/kalimba feel)
+  const DAY_MELODY = [
+    523.25, 0, 659.25, 783.99, 1046.50, 0, 783.99, 659.25,
+    587.33, 0, 698.46, 880.00, 987.77, 0, 783.99, 0,
+    523.25, 0, 659.25, 783.99, 1046.50, 0, 1174.66, 1046.50,
+    880.00, 783.99, 659.25, 587.33, 523.25, 0, 0, 0
+  ];
+  const DAY_BASS = [
+    130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+    146.83, 0, 220.00, 0, 196.00, 0, 246.94, 0,
+    130.81, 0, 196.00, 0, 130.81, 0, 164.81, 0,
+    174.61, 0, 196.00, 0, 130.81, 0, 196.00, 0
+  ];
+
+  // Starlight Firefly Nighttime Music-Box Variation (Gentle & dreamy)
+  const NIGHT_MELODY = [
+    659.25, 0, 783.99, 0, 987.77, 0, 1046.50, 0,
+    880.00, 0, 783.99, 0, 659.25, 0, 587.33, 0,
+    523.25, 0, 659.25, 0, 783.99, 0, 880.00, 0,
+    783.99, 0, 659.25, 0, 523.25, 0, 0, 0
+  ];
+  const NIGHT_BASS = [
+    130.81, 0, 0, 0, 196.00, 0, 0, 0,
+    174.61, 0, 0, 0, 130.81, 0, 0, 0,
+    146.83, 0, 0, 0, 196.00, 0, 0, 0,
+    130.81, 0, 0, 0, 130.81, 0, 0, 0
+  ];
+
+  function ensureCtx() {
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) ctx = new AudioCtx();
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'triangle', vol = 0.08, delay = 0) {
+    if (muted || !freq) return;
+    ensureCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function tick() {
+    if (muted || !isPlaying) return;
+    const night = typeof state !== 'undefined' && state.isNight;
+    const mel = night ? NIGHT_MELODY : DAY_MELODY;
+    const bas = night ? NIGHT_BASS : DAY_BASS;
+
+    const idx = stepIndex % mel.length;
+    if (night) {
+      playTone(mel[idx], 0.36, 'sine', 0.055);
+      playTone(bas[idx], 0.48, 'triangle', 0.04);
+    } else {
+      playTone(mel[idx], 0.22, 'triangle', 0.065);
+      playTone(bas[idx], 0.24, 'sine', 0.05);
+    }
+    stepIndex++;
+  }
+
+  function start() {
+    ensureCtx();
+    if (isPlaying) return;
+    isPlaying = true;
+    bgmTimer = setInterval(tick, 220);
+  }
+
+  function toggleMute() {
+    ensureCtx();
+    muted = !muted;
+    if (!muted && !isPlaying) start();
+    return muted;
+  }
+
+  function playStampSFX() {
+    // Crisp two-tone stamp "Ding-Dong!"
+    playTone(783.99, 0.14, 'triangle', 0.12, 0);
+    playTone(1046.50, 0.28, 'triangle', 0.13, 0.11);
+  }
+
+  function playTreasureSFX() {
+    // Sparkling rising arpeggio
+    [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => {
+      playTone(f, 0.22, 'sine', 0.11, i * 0.065);
+    });
+  }
+
+  function playVictorySFX() {
+    // Grand fanfare
+    const notes = [
+      { f: 523.25, d: 0.16, t: 0 },
+      { f: 659.25, d: 0.16, t: 0.15 },
+      { f: 783.99, d: 0.16, t: 0.30 },
+      { f: 1046.50, d: 0.45, t: 0.45 },
+      { f: 783.99, d: 0.18, t: 0.78 },
+      { f: 1046.50, d: 0.65, t: 0.96 }
+    ];
+    notes.forEach(n => playTone(n.f, n.d, 'triangle', 0.14, n.t));
+  }
+
+  function playCountdownTick(urgent = false) {
+    playTone(urgent ? 880 : 587.33, 0.09, 'sine', urgent ? 0.11 : 0.06, 0);
+  }
+
+  function playClickSFX() {
+    playTone(660, 0.07, 'sine', 0.05, 0);
+  }
+
+  return {
+    start,
+    toggleMute,
+    isMuted: () => muted,
+    playStampSFX,
+    playTreasureSFX,
+    playVictorySFX,
+    playCountdownTick,
+    playClickSFX
+  };
+})();
+
+// Unlock & start BGM on first touch/pointer anywhere on mobile
+window.addEventListener('pointerdown', () => {
+  SoundEngine.start();
+}, { once: true });
+
 // ==========================================
 // GAME STATE & VIRTUAL ANALOG JOYSTICK ENGINE
 // ==========================================
@@ -1484,6 +1637,13 @@ function collectQuestItem(questId) {
   state.collected.add(questId);
   world.itemObjects[questId].collected = true;
   renderPassport();
+  if (state.collected.size === QUEST_ITEMS.length) {
+    SoundEngine.playVictorySFX();
+  } else if (item.type === 'stamp') {
+    SoundEngine.playStampSFX();
+  } else {
+    SoundEngine.playTreasureSFX();
+  }
 
   habi3D.celebrateTimer = 1.6;
   const prefix = item.type === 'stamp' ? '💮 蓋章：' : '✨ 寶物：';
@@ -1589,6 +1749,9 @@ function resetGame(startTimed) {
       document.getElementById('timer-text').textContent = state.timeLeft + '秒';
       if (state.timeLeft <= 15) {
         document.getElementById('timer-pill').classList.add('timer-urgent');
+        if (state.timeLeft > 0 && state.timeLeft <= 10) {
+          SoundEngine.playCountdownTick(state.timeLeft <= 5);
+        }
       }
       if (state.timeLeft <= 0) {
         stopTimer();
@@ -1659,7 +1822,14 @@ document.getElementById('btn-theme').onclick = (e) => {
   }
 };
 
+document.getElementById('btn-music').onclick = (e) => {
+  const isMuted = SoundEngine.toggleMute();
+  e.target.textContent = isMuted ? '🔇 靜音' : '🔊 音樂';
+  if (!isMuted) SoundEngine.playClickSFX();
+};
+
 document.getElementById('btn-open-passport').onclick = () => {
+  SoundEngine.playClickSFX();
   document.getElementById('passport-panel').classList.add('open');
 };
 document.getElementById('btn-close-passport').onclick = () => {
