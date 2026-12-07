@@ -1,0 +1,3774 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>綠源小館 2.5D：商管實戰模擬餐廳（溫馨日系 Q 版插畫版 - 階段五數值平衡優化版）</title>
+  <style>
+    /* ==========================================================================
+       1. 設計系統與莫蘭迪藍商管配色變數 (Design Tokens)
+       ========================================================================== */
+    :root {
+      --primary: #5C768D;          /* 莫蘭迪藍主色 */
+      --primary-dark: #42586B;     /* 深莫蘭迪藍 */
+      --primary-light: #BDCDD6;    /* 淺莫蘭迪藍 */
+      --primary-tint: #E9F0F4;     /* 極淺藍灰底 */
+      --bg-page: #F4F7F9;          /* 頁面淺灰白底 */
+      --bg-card: #FFFFFF;          /* 卡片純白 */
+      --text-main: #24303B;        /* 主文字深藍灰 */
+      --text-muted: #5F6F7E;       /* 次要文字 */
+      --border: #DCE4EA;           /* 邊框線 */
+
+      /* 語意輔助色 */
+      --success: #3D8B6E;          /* 獲利與永續綠 */
+      --success-bg: #EAF5F0;
+      --warning: #D9822B;          /* 警示橘 */
+      --warning-bg: #FDF3E7;
+      --danger: #C85A53;           /* 虧損與報廢紅 */
+      --danger-bg: #FBECEB;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 2px 8px rgba(36, 48, 59, 0.06);
+      --shadow-md: 0 10px 28px rgba(36, 48, 59, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      overflow: hidden; /* 電腦版 Viewport-Locked 無捲動 */
+    }
+
+    /* ==========================================================================
+       2. 主應用程式外殼 (Viewport-Locked Shell)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* 頂部狀態列 (約 64px) */
+    .top-bar {
+      height: 64px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 30;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 240px;
+    }
+
+    .brand-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+
+    .day-pill {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 16px;
+      white-space: nowrap;
+    }
+
+    .time-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 110px;
+    }
+
+    .time-text {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .time-track {
+      height: 6px;
+      background: var(--primary-tint);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .time-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.1s linear;
+    }
+
+    /* 4 大 KPI 群組 */
+    .kpi-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .kpi-chip {
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 11px;
+      display: flex;
+      flex-direction: column;
+      min-width: 108px;
+    }
+
+    .kpi-chip.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    .kpi-chip-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .kpi-chip-val {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .green-cert-pill {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #B5DCCB;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 16px;
+      white-space: nowrap;
+    }
+
+    .green-cert-pill.active { display: inline-flex; }
+
+    /* 播放控制按鈕組 */
+    .speed-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--primary-dark);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: var(--font-sans);
+    }
+
+    .ctrl-btn:hover { background: var(--primary-tint); border-color: var(--primary-light); }
+    .ctrl-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* ==========================================================================
+       3. 主舞台區：左 70% Canvas + 右 30% 現場營運監控欄
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0; /* 允許子項獨立捲動 */
+      padding: 12px;
+      gap: 12px;
+    }
+
+    /* 左側 70%：2.5D 實況餐廳舞台 */
+    .stage-wrapper {
+      flex: 0 0 70%;
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #FFF9F0 0%, #F3E6D5 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 懸浮 BEP 損益兩平達標進度條 */
+    .bep-overlay {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+    }
+
+    .bep-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .bep-status-tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--primary-tint);
+      color: var(--primary-dark);
+    }
+
+    .bep-status-tag.reached {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .bep-track {
+      position: relative;
+      height: 10px;
+      background: #E2E9EE;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bep-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 6px;
+      transition: width 0.25s ease, background-color 0.3s ease;
+    }
+
+    .bep-fill.reached { background: var(--success); }
+
+    .bep-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--warning);
+      left: 75%;
+    }
+
+    /* 現場圖例小角標 */
+    .stage-legend {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 右側 30%：現場營運監控欄 */
+    .monitor-panel {
+      flex: 1;
+      min-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .m-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .m-card-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 冰箱庫存條 */
+    .stock-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .stock-big {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stock-track {
+      height: 12px;
+      background: #E2E9EE;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .stock-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--success);
+      transition: width 0.2s, background-color 0.2s;
+    }
+
+    .stock-fill.low { background: var(--warning); }
+    .stock-fill.empty { background: var(--danger); }
+
+    /* 現場瓶頸指標網格 */
+    .bottleneck-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .bn-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .bn-box.warn { background: var(--warning-bg); border-color: var(--warning); }
+    .bn-box.danger { background: var(--danger-bg); border-color: var(--danger); }
+
+    .bn-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; }
+    .bn-val { font-size: 1.15rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .lost-strip {
+      display: flex;
+      justify-content: space-between;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    /* 即時營運快訊 (Live Log) */
+    .log-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+      font-size: 0.76rem;
+    }
+
+    .log-item {
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-page);
+      border-left: 3px solid var(--primary-light);
+      color: var(--text-main);
+    }
+
+    .log-item.good { border-left-color: var(--success); background: var(--success-bg); }
+    .log-item.warn { border-left-color: var(--warning); background: var(--warning-bg); }
+    .log-item.bad  { border-left-color: var(--danger);  background: var(--danger-bg); }
+
+    .log-time {
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-right: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       4. 彈窗系統 (歡迎 / 盤前會議室 / 突發事件 / 打烊報表 / 終局成績單)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 48, 59, 0.58);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    /* 突發事件專用半透明背景，讓玩家可偷看後方店內人潮與庫存 */
+    .modal-overlay.peek-backdrop {
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      width: 100%;
+      max-width: 660px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      animation: popIn 0.2s ease;
+    }
+
+    .modal-card.wide { max-width: 880px; }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--primary-tint);
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .modal-tag {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 16px;
+      background: var(--primary-tint);
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+
+    /* 盤前營運會議室左右雙欄 */
+    .prep-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .prep-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-sub {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      border-left: 3px solid var(--primary);
+      padding-left: 8px;
+    }
+
+    .slider-block {
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .slider-val { color: var(--primary-dark); font-weight: 800; }
+
+    input[type="range"] {
+      width: 100%;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--primary-light);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+
+    .ing-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ing-btn {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.15s;
+    }
+
+    .ing-btn.active { border-color: var(--primary); background: var(--primary-tint); }
+    .ing-btn.active.eco { border-color: var(--success); background: var(--success-bg); }
+
+    .preview-box {
+      background: var(--primary-tint);
+      border: 1px solid var(--primary-light);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .preview-box.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    .preview-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .p-cell {
+      background: #fff;
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .p-cell-lbl { font-size: 0.68rem; color: var(--text-muted); font-weight: 700; }
+    .p-cell-val { font-size: 0.92rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* 人力擴編與設備升級卡 */
+    .staff-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1.5px solid var(--primary);
+      background: #fff;
+      color: var(--primary-dark);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .step-btn:hover:not(:disabled) { background: var(--primary); color: #fff; }
+    .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .upgrade-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      background: #fff;
+    }
+
+    .upgrade-card.owned {
+      background: var(--success-bg);
+      border-color: #B5DCCB;
+    }
+
+    .buy-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: var(--font-sans);
+    }
+
+    .buy-btn:hover:not(:disabled) { background: var(--primary-dark); }
+    .buy-btn:disabled { background: #B0BEC5; cursor: not-allowed; }
+    .buy-btn.owned-tag { background: var(--success); cursor: default; }
+
+    /* 通用大按鈕 */
+    .btn-main {
+      width: 100%;
+      padding: 12px 18px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background 0.15s;
+    }
+
+    .btn-main:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-main.green { background: var(--success); }
+    .btn-main.green:hover:not(:disabled) { background: #2F7058; }
+
+    /* 突發事件選項卡 */
+    .event-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .ev-btn {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ev-btn:hover { border-color: var(--primary); background: var(--primary-tint); }
+
+    .ev-res-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border-left: 4px solid var(--primary);
+      background: var(--primary-tint);
+      font-size: 0.88rem;
+    }
+
+    .ev-res-box.show { display: block; }
+    .ev-res-box.good { background: var(--success-bg); border-left-color: var(--success); }
+    .ev-res-box.bad  { background: var(--danger-bg);  border-left-color: var(--danger); }
+
+    /* 損益表與終局覆盤 */
+    .pl-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .pl-table tr { border-bottom: 1px solid var(--border); }
+    .pl-table td { padding: 6px 4px; }
+    .pl-table td:last-child { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .pl-table tr.waste-row td { background: var(--danger-bg); color: var(--danger); font-size: 0.8rem; padding: 5px 8px; }
+    .pl-table tr.net-row { border-top: 2px solid var(--primary); border-bottom: none; font-size: 0.96rem; }
+    .pl-table tr.net-row td { padding-top: 9px; }
+
+    .advisor-banner {
+      background: var(--primary-tint);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .input-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-family: var(--font-sans);
+      margin-top: 4px;
+    }
+
+    .grade-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--primary-tint);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .grade-badge {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.8rem;
+      font-weight: 900;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .grade-badge.S { background: var(--success); }
+    .grade-badge.A { background: var(--primary); }
+    .grade-badge.B { background: var(--warning); }
+    .grade-badge.C, .grade-badge.F { background: var(--danger); }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .diag-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 0.82rem;
+    }
+
+    .diag-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; }
+    .pill.high { background: var(--success-bg); color: var(--success); }
+    .pill.mid  { background: var(--warning-bg); color: var(--warning); }
+    .pill.low  { background: var(--danger-bg);  color: var(--danger); }
+
+    .discussion-card {
+      background: var(--warning-bg);
+      border-left: 4px solid var(--warning);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+
+    .pos { color: var(--success); }
+    .neg { color: var(--danger); }
+    .warn-txt { color: var(--warning); }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* 響應式降級（小螢幕允許捲動） */
+    @media (max-width: 960px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      .top-bar { height: auto; flex-wrap: wrap; padding: 10px 12px; }
+      .workspace { flex-direction: column; }
+      .stage-wrapper { flex: none; height: 480px; }
+      .prep-grid, .event-opts, .input-pair { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== 頂部狀態列 ==================== -->
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="brand-title">綠源小館 2.5D</span>
+        <span class="day-pill" id="topDayPill">Day 1 週一</span>
+        <div class="time-box">
+          <div class="time-text">
+            <span>營業倒數</span>
+            <span id="topTimerText">75s</span>
+          </div>
+          <div class="time-track"><div class="time-fill" id="topTimerBar"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-chip" id="kpiCashBox">
+          <span class="kpi-chip-label">現金餘額</span>
+          <span class="kpi-chip-val" id="kpiCash">$20,000</span>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-chip-label">累計淨利</span>
+          <span class="kpi-chip-val" id="kpiProfit">$0</span>
+        </div>
+        <div class="kpi-chip" id="kpiRepBox">
+          <span class="kpi-chip-label">品牌口碑</span>
+          <span class="kpi-chip-val" id="kpiRep">60 / 100</span>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-chip-label">永續指數 ESG</span>
+          <span class="kpi-chip-val" id="kpiEsg">50 / 100</span>
+        </div>
+        <span class="green-cert-pill" id="topGreenBadge">🌿 綠色認證 (+10%客流)</span>
+      </div>
+
+      <div class="speed-controls">
+        <button type="button" class="ctrl-btn" id="btnPause" onclick="togglePause()">⏸ 暫停</button>
+        <button type="button" class="ctrl-btn active" id="btnSpeed1" onclick="setSpeed(1)">1x</button>
+        <button type="button" class="ctrl-btn" id="btnSpeed2" onclick="setSpeed(2)">2x</button>
+      </div>
+    </header>
+
+    <!-- ==================== 主工作區：左 70% Canvas + 右 30% 監控欄 ==================== -->
+    <main class="workspace">
+      <!-- 左側 70%：2.5D 實況舞台 -->
+      <section class="stage-wrapper" id="stageWrapper">
+        <!-- 懸浮 BEP 達標條 -->
+        <div class="bep-overlay">
+          <div class="bep-header">
+            <span id="bepTitleText">當日損益兩平進度 (BEP)：已售 0 / 19 份（營收 $0）</span>
+            <span class="bep-status-tag" id="bepStatusTag">尚未達標</span>
+          </div>
+          <div class="bep-track">
+            <div class="bep-fill" id="bepFill"></div>
+            <div class="bep-marker" title="損益兩平點 BEP"></div>
+          </div>
+        </div>
+
+        <canvas id="simCanvas"></canvas>
+
+        <div class="stage-legend">
+          <span>👨‍🍳 白色高帽：內場廚師</span>
+          <span>🧑‍💼 藍背心：外場服務生</span>
+          <span>🧍 多色服裝：上門顧客</span>
+          <span>💡 觀察出餐口堆疊與客人耐心條找出營運瓶頸</span>
+        </div>
+      </section>
+
+      <!-- 右側 30%：現場營運監控欄 -->
+      <aside class="monitor-panel">
+        <!-- (a) 冰箱庫存量表 -->
+        <div class="m-card">
+          <div class="m-card-title">
+            <span>冰箱食材庫存量表</span>
+            <span id="stockIngTag" style="font-size:0.74rem; color:var(--text-muted);">標準食材 ($90/份)</span>
+          </div>
+          <div class="stock-row">
+            <span class="stock-big" id="stockText">0 / 0 份</span>
+            <span id="stockPctText" style="font-size:0.8rem; font-weight:700; color:var(--success);">100%</span>
+          </div>
+          <div class="stock-track">
+            <div class="stock-fill" id="stockFill"></div>
+          </div>
+        </div>
+
+        <!-- (b) 現場瓶頸指標卡 -->
+        <div class="m-card">
+          <div class="m-card-title">
+            <span>現場瓶頸雷達</span>
+            <span id="staffSummaryTag" style="font-size:0.74rem; color:var(--text-muted);">1廚 / 1外場</span>
+          </div>
+          <div class="bottleneck-grid">
+            <div class="bn-box" id="bnKitchenBox">
+              <div class="bn-label">廚房待煮單數</div>
+              <div class="bn-val" id="bnKitchenVal">0 單</div>
+            </div>
+            <div class="bn-box" id="bnCounterBox">
+              <div class="bn-label">出餐口堆疊</div>
+              <div class="bn-val" id="bnCounterVal">0 / 4</div>
+            </div>
+          </div>
+          <div class="lost-strip">
+            <span style="color:var(--text-muted);">今日流失客數：</span>
+            <span class="warn-txt">💸太貴 <b id="lostExpVal">0</b></span>
+            <span class="neg">💢氣走 <b id="lostAngVal">0</b></span>
+            <span class="neg">❌售完 <b id="lostSoldVal">0</b></span>
+          </div>
+        </div>
+
+        <!-- (c) 即時營運快訊滾動日誌 -->
+        <div class="m-card log-card">
+          <div class="m-card-title">
+            <span>即時營運快訊 (Live Log)</span>
+            <span style="font-size:0.72rem; color:var(--text-muted);">自動滾動</span>
+          </div>
+          <div class="log-list" id="liveLogList">
+            <div class="log-item"><span class="log-time">[系統]</span>等待盤前營運會議完成後開門營業...</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== 彈窗 1：歡迎規則卡 ==================== -->
+  <div class="modal-overlay open" id="welcomeModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">歡迎來到《綠源小館 2.5D：商管實戰模擬餐廳》</h2>
+        <span class="modal-tag">15 分鐘課堂挑戰</span>
+      </div>
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:12px;">
+        你將擔任餐廳店長，在 <strong>7 個營業日（週一至週日）</strong>內透過盤前策略配置與觀察 2.5D 現場運作瓶頸，兼顧獲利、口碑與淨零永續。
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px; font-size:0.86rem;">
+        <div style="background:var(--bg-page); padding:9px 12px; border-radius:6px; border-left:3px solid var(--primary);">
+          <strong>1. 老闆視角自動營運：</strong>內場廚師與外場服務生會自動點餐、煮菜、送菜與收桌。你的任務是觀察「出餐口是否堆滿」、「客人是否等到氣走」，並決定要增聘人力（OpEx）或升級設備（CapEx）。
+        </div>
+        <div style="background:var(--bg-page); padding:9px 12px; border-radius:6px; border-left:3px solid var(--warning);">
+          <strong>2. 先付現金、後收營收：</strong>初始資金 <strong>$20,000</strong>。開門前須先支付固定成本與進貨款，未售完食材打烊報廢。任一天現金 &lt; $0 或口碑 &le; 0 即宣告破產。
+        </div>
+        <div style="background:var(--bg-page); padding:9px 12px; border-radius:6px; border-left:3px solid var(--success);">
+          <strong>3. 永續紅利與突發考驗：</strong>永續指數達 <strong>75 分</strong>即點亮門口「🌿 綠色認證（客流 +10%）」，第 7 天結算獲政府淨零補助 <strong>$4,000</strong>。每日實況營業 <strong>75 秒</strong>，營業中支援 1x/2x 加速與暫停。
+        </div>
+      </div>
+      <button type="button" class="btn-main" onclick="openPrepFromWelcome()">進入第 1 天盤前營運會議室</button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：盤前營運會議室 (左右雙欄) ==================== -->
+  <div class="modal-overlay" id="prepModal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="prepTitle">Day 1（週一）盤前營運會議室</h2>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;" id="prepSubtitle">基礎來客預估約 22 人｜請設定今日策略並檢視現金流</div>
+        </div>
+        <span class="modal-tag" id="prepCashTag">目前現金：$20,000</span>
+      </div>
+
+      <div class="prep-grid">
+        <!-- 左欄：每日營運決策 -->
+        <div class="prep-col">
+          <div class="section-sub">左欄：每日營運決策</div>
+
+          <!-- 定價 -->
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>1. 餐點定價 (P)</span>
+              <span class="slider-val" id="prepPriceVal">$250 / 份</span>
+            </div>
+            <input type="range" id="prepPriceSlider" min="180" max="360" step="10" value="250" oninput="onPrepInput()">
+            <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted); margin-top:3px;">
+              <span>$180（薄利衝量）</span><span>基準 $250 / $270</span><span>$360（精品高價）</span>
+            </div>
+          </div>
+
+          <!-- 食材方案 -->
+          <div class="slider-block">
+            <div class="slider-head"><span>2. 食材與包材方案 (變動成本 c)</span></div>
+            <div class="ing-pair">
+              <button type="button" class="ing-btn active" id="prepIngStd" onclick="setPrepIngredient('standard')">
+                <div style="font-size:0.84rem; font-weight:800;">標準食材 <span style="float:right; color:var(--primary);">$90/份</span></div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">顧客心理基準價 $250，ESG +0。</div>
+              </button>
+              <button type="button" class="ing-btn" id="prepIngEco" onclick="setPrepIngredient('eco')">
+                <div style="font-size:0.84rem; font-weight:800;">在地低碳 <span style="float:right; color:var(--success);">$115/份</span></div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">基準價 $270，每日 ESG +4、口碑 +2。</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 備貨量 -->
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>3. 當日採購備貨量 (Q)</span>
+              <span class="slider-val" id="prepQtyVal">24 份</span>
+            </div>
+            <input type="range" id="prepQtySlider" min="10" max="60" step="2" value="24" oninput="onPrepInput()">
+            <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted); margin-top:3px;">
+              <span>10 份（防報廢）</span><span>打烊未售完強制報廢</span><span>60 份（衝高峰）</span>
+            </div>
+          </div>
+
+          <!-- 即時財務試算盒 -->
+          <div class="preview-box" id="prepPreviewBox">
+            <div style="font-size:0.78rem; font-weight:800; color:var(--primary-dark);">即時財務試算盒 (Live Preview)</div>
+            <div class="preview-3col">
+              <div class="p-cell">
+                <div class="p-cell-lbl">開門前預扣現金</div>
+                <div class="p-cell-val" id="prevUpfront">$5,060</div>
+              </div>
+              <div class="p-cell">
+                <div class="p-cell-lbl">單份毛利率</div>
+                <div class="p-cell-val" id="prevMargin">64.0%</div>
+              </div>
+              <div class="p-cell">
+                <div class="p-cell-lbl">理論 BEP 份數</div>
+                <div class="p-cell-val" id="prevBep">19 份</div>
+              </div>
+            </div>
+            <div id="prepCashWarning" style="display:none; margin-top:8px; font-size:0.78rem; font-weight:800; color:var(--danger);">
+              ⚠️ 現金不足以支付開門前預扣額（固定成本＋食材進貨）！請調降備貨量、縮減人力或改選標準食材。
+            </div>
+          </div>
+        </div>
+
+        <!-- 右欄：人力擴編 OpEx 與設備升級 CapEx -->
+        <div class="prep-col">
+          <div class="section-sub">右欄：人力排班 (OpEx) 與設備投資 (CapEx)</div>
+
+          <div class="staff-row">
+            <div>
+              <div style="font-size:0.85rem; font-weight:800;">👨‍🍳 內場廚師（1～3 位）</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">日薪 $800/人｜同步增加灶台提升出餐速度</div>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn" id="btnChefMinus" onclick="adjustStaff('chefs', -1)">−</button>
+              <span style="font-weight:800; width:20px; text-align:center;" id="prepChefCount">1</span>
+              <button type="button" class="step-btn" id="btnChefPlus" onclick="adjustStaff('chefs', 1)">+</button>
+            </div>
+          </div>
+
+          <div class="staff-row">
+            <div>
+              <div style="font-size:0.85rem; font-weight:800;">🧑‍💼 外場服務生（1～3 位）</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">日薪 $600/人｜加速清桌翻桌、端菜與點餐</div>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn" id="btnWaiterMinus" onclick="adjustStaff('waiters', -1)">−</button>
+              <span style="font-weight:800; width:20px; text-align:center;" id="prepWaiterCount">1</span>
+              <button type="button" class="step-btn" id="btnWaiterPlus" onclick="adjustStaff('waiters', 1)">+</button>
+            </div>
+          </div>
+
+          <div style="font-size:0.78rem; color:var(--text-muted); padding:0 2px;">
+            今日固定成本 FC = 店租水電 <b id="prepRentTxt">$1,500</b> + 薪資 <b id="prepWageTxt">$1,400</b> = <b style="color:var(--primary-dark);" id="prepFcTotal">$2,900</b>
+          </div>
+
+          <!-- 3 項 CapEx 升級卡 -->
+          <div class="upgrade-card" id="upgCardInduction">
+            <div>
+              <div style="font-size:0.84rem; font-weight:800;">⚡ 高效感應爐具 <span style="color:var(--success); font-size:0.74rem;">ESG +5</span></div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">全體廚師烹飪時間 2.4s → 1.5s（藍光爐具外觀）</div>
+            </div>
+            <button type="button" class="buy-btn" id="btnBuyInduction" onclick="buyUpgrade('induction')">$3,500 購買</button>
+          </div>
+
+          <div class="upgrade-card" id="upgCardQr">
+            <div>
+              <div style="font-size:0.84rem; font-weight:800;">📱 桌邊 QR 掃碼點餐</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">顧客入座自動送單進廚房，服務生免跑點餐</div>
+            </div>
+            <button type="button" class="buy-btn" id="btnBuyQr" onclick="buyUpgrade('qr')">$3,000 購買</button>
+          </div>
+
+          <div class="upgrade-card" id="upgCardEco">
+            <div>
+              <div style="font-size:0.84rem; font-weight:800;">♻️ 循環餐具與廚餘機 <span style="color:var(--success); font-size:0.74rem;">ESG +15</span></div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">每日固定水電清運費 -$200，店內增添環保設備與植栽</div>
+            </div>
+            <button type="button" class="buy-btn" id="btnBuyEco" onclick="buyUpgrade('eco')">$3,200 購買</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button type="button" class="btn-main green" id="btnStartDay" onclick="confirmPrepAndOpen()">確認進貨並開門營業（75 秒實況）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：突發事件抉擇卡 (半透明背景可偷看店內) ==================== -->
+  <div class="modal-overlay peek-backdrop" id="eventModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="evTitle">突發營運事件</h2>
+        <span class="modal-tag" id="evTopic">商管主題</span>
+      </div>
+      <p id="evDesc" style="font-size:0.92rem; line-height:1.55;"></p>
+      <div class="event-opts" id="evOptions"></div>
+      <div class="ev-res-box" id="evResBox">
+        <div id="evResHead" style="font-weight:800; margin-bottom:4px;"></div>
+        <div id="evResBody"></div>
+      </div>
+      <button type="button" class="btn-main" id="btnEvContinue" style="display:none; margin-top:14px;" onclick="closeEventModal()">繼續營業</button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：每日打烊結算報表 ==================== -->
+  <div class="modal-overlay" id="dayEndModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="deTitle">Day 1 打烊損益報表</h2>
+        <span class="modal-tag" id="deSubTag">實際成交 0 份</span>
+      </div>
+
+      <table class="pl-table">
+        <tbody>
+          <tr><td>當日營業收入</td><td id="deRev">$0</td></tr>
+          <tr><td>固定成本 (店租水電 + 人力薪資)</td><td id="deFc" class="neg">-$0</td></tr>
+          <tr><td>食材採購支出 (變動成本預付)</td><td id="deVar" class="neg">-$0</td></tr>
+          <tr class="waste-row"><td>↳ 其中：食材報廢沉沒成本 (未售出強制報廢)</td><td id="deWaste">$0 (0 份)</td></tr>
+          <tr id="deSalvageRow" style="display:none;"><td>惜食盲盒 50% 食材成本回收</td><td id="deSalvage" class="pos">+$0</td></tr>
+          <tr id="deEventRow" style="display:none;"><td>當日事件現金損益</td><td id="deEvent">$0</td></tr>
+          <tr id="deSubsidyRow" style="display:none;"><td>政府淨零綠色餐廳補助 (ESG &ge; 75)</td><td id="deSubsidy" class="pos">+$4,000</td></tr>
+          <tr class="net-row"><td>當日淨利 (Net Profit)</td><td id="deNet">$0</td></tr>
+        </tbody>
+      </table>
+
+      <div class="advisor-banner" id="deAdvisor"></div>
+
+      <div style="font-size:0.78rem; font-weight:800; color:var(--primary-dark); margin-bottom:4px;">
+        7 日現金餘額（藍）與累計淨利（綠）走勢圖
+      </div>
+      <div id="deSvgChart" style="width:100%; margin-bottom:14px;"></div>
+
+      <button type="button" class="btn-main" id="btnNextDayModal" onclick="proceedAfterDayEnd()">進入下一天</button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 5：終局覆盤成績單 (支援姓名店名截圖) ==================== -->
+  <div class="modal-overlay" id="finalModal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="fnModalTitle">《綠源小館 2.5D》7 日經營覆盤成績單</h2>
+        <span class="modal-tag" id="fnHeaderIdentity">綠源小館｜店長</span>
+      </div>
+
+      <div class="input-pair">
+        <div>
+          <label style="font-size:0.76rem; font-weight:800; color:var(--text-muted);" for="fnStoreInput">餐廳店名（截圖繳交用）：</label>
+          <input type="text" id="fnStoreInput" class="text-input" value="綠源小館" oninput="syncFinalIdentity()">
+        </div>
+        <div>
+          <label style="font-size:0.76rem; font-weight:800; color:var(--text-muted);" for="fnStudentInput">學生姓名 / 學號（選填）：</label>
+          <input type="text" id="fnStudentInput" class="text-input" placeholder="例如：王小明 S1120001" oninput="syncFinalIdentity()">
+        </div>
+      </div>
+
+      <div class="grade-row">
+        <div class="grade-badge" id="fnGradeBadge">A</div>
+        <div>
+          <div style="font-size:1.12rem; font-weight:800; color:var(--primary-dark);" id="fnRankTitle">經營者稱號</div>
+          <div style="font-size:0.84rem; color:var(--text-muted); margin-top:3px;" id="fnRankDesc"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px;" id="fnStatsGrid"></div>
+
+      <div style="font-size:0.86rem; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">五大商管教學主題診斷檢核</div>
+      <div class="diag-grid" id="fnDiagGrid"></div>
+
+      <div class="discussion-card">
+        <strong style="color:var(--warning);">課堂延伸思考題：</strong>
+        <span id="fnDiscussionQ"></span>
+      </div>
+
+      <button type="button" class="btn-main" onclick="restartFullGame()">再挑戰一局</button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 遊戲常數、每日參數與突發事件庫
+       ========================================================================== */
+    const DAY_INFO = [
+      { day: 1, weekday: '週一', baseDemand: 22 },
+      { day: 2, weekday: '週二', baseDemand: 22 },
+      { day: 3, weekday: '週三', baseDemand: 28 },
+      { day: 4, weekday: '週四', baseDemand: 28 },
+      { day: 5, weekday: '週五', baseDemand: 34 },
+      { day: 6, weekday: '週六', baseDemand: 42 },
+      { day: 7, weekday: '週日', baseDemand: 42 }
+    ];
+    const DAY_DURATION = 75; // 每天實況營業 75 秒（階段五優化）
+    const EAT_TIME = 4.0;    // 顧客用餐時間 4 秒（階段五加快翻桌）
+
+    const EVENTS = {
+      2: {
+        timing: 'pre',
+        topic: '食安倫理與危機管理',
+        title: 'Day 2 開門前突發：冰箱溫控異常',
+        desc: '清晨盤點發現冷藏庫昨夜短暫溫控異常，波及價值 $1,800 的備用食材，但外觀與氣味尚無明顯異狀。你決定怎麼處理？',
+        optA: { label: 'A. 照常使用省成本', desc: '立即支出 $0；但有 60% 機率在營業中第 30 秒爆發食安客訴（罰款 $4,500、口碑 -20、店內客人驚慌離席）。' },
+        optB: { label: 'B. 全數報廢重購', desc: '立即支出現金 -$1,800 重新採買，守住食安底線（口碑 +5、零爆雷風險）。' }
+      },
+      3: {
+        timing: 'mid', triggerSec: 30,
+        topic: '價格戰與定位策略',
+        title: 'Day 3 營業中突發：隔壁新店發放 7 折傳單',
+        desc: '隔壁新開餐館在門口大發 7 折開幕傳單，路過客流明顯放緩！請瞄一眼店內目前人潮與庫存，決定應對策略：',
+        optA: { label: 'A. 現場降價 $40 迎戰', desc: '剩餘時間每份餐點折價 $40，挽回 +25% 剩餘客流，但單位毛利大幅壓縮。' },
+        optB: { label: 'B. 贈送特色開胃菜', desc: '投入 $1,200 贈送開胃小點，穩住原定價並強化品牌價值（口碑 +8）。' }
+      },
+      4: {
+        timing: 'pre',
+        topic: '永續減碳政策',
+        title: 'Day 4 開門前突發：環保局無塑減碳示範店',
+        desc: '環保局推動「無塑減碳示範店」聯合宣傳計畫，改用認證環保包材可獲官方曝光，是否響應？',
+        optA: { label: 'A. 維持現狀不配合', desc: '支出 $0，但錯失減碳評分（ESG -6）。' },
+        optB: { label: 'B. 全面改用環保包材', desc: '支出現金 -$1,500，獲得 ESG +12、口碑 +4，且今日客流額外 +15%。' }
+      },
+      5: {
+        timing: 'mid', triggerSec: 30,
+        topic: '勞動倫理與產能',
+        title: 'Day 5 營業中突發：週五尖峰服務生不適',
+        desc: '正值週五小週末客流高峰，一名服務生突然頭暈身體不適。你要如何調度？',
+        optA: { label: 'A. 要求帶病撐完班表', desc: '支出 $0，但團隊士氣低落、全體員工移速 -25% 並冒汗珠，口碑 -10、ESG -8。' },
+        optB: { label: 'B. 立即准假並急調計時工', desc: '支出現金 -$1,200 聘請支援，全場維持滿速運轉，口碑 +6、ESG +5。' }
+      },
+      6: {
+        timing: 'pre',
+        topic: '商業誠信與行銷',
+        title: 'Day 6 開門前突發：網紅誇大業配邀約',
+        desc: '知名美食網紅願以 $2,500 拍攝爆紅短影音，但要求誇大食材產地履歷製造話題。你的選擇是？',
+        optA: { label: 'A. 接受誇大業配', desc: '支出 -$2,500，今日客流暴增 +40%，但有 50% 機率於打烊前（第 60 秒）被踢爆造假（口碑 -25）。' },
+        optB: { label: 'B. 邀請真實開箱試吃', desc: '支出 -$1,000 改邀誠實口碑分享，今日客流穩健 +15%、口碑 +6，零造假風險。' }
+      },
+      7: {
+        timing: 'mid', triggerSec: 52,
+        topic: '惜食與動態定價',
+        title: 'Day 7 營業中突發：打烊前惜食 7 折盲盒',
+        desc: '已進入本週最後 23 秒！請看看右上角冰箱剩餘庫存，是否串接「惜食盲盒平台」將打烊未售出的食材 7 折出清？',
+        optA: { label: 'A. 維持原價不打折', desc: '維持品牌定價一致（口碑 +2），但打烊剩餘食材照常全數報廢。' },
+        optB: { label: 'B. 開啟惜食出清', desc: '打烊剩餘食材回收 50% 成本且免除報廢 ESG 懲罰，並立即獲得 ESG +10、口碑 +4。' }
+      }
+    };
+
+    /* ==========================================================================
+       2. 2.5D 空間座標定義 (10x10 格網)
+       ========================================================================== */
+    const POS = {
+      fridge: { x: 1.0, y: 1.5 },
+      stoves: [
+        { x: 1.2, y: 0.45 },
+        { x: 2.3, y: 0.45 },
+        { x: 3.4, y: 0.45 }
+      ],
+      trash: { x: 0.7, y: 4.1 },
+      composter: { x: 0.7, y: 5.1 },
+      counterChef: { x: 3.3, y: 2.5 },
+      counterWaiter: { x: 4.7, y: 2.5 },
+      cashierCustomer: { x: 4.8, y: 5.0 },
+      doorSpawn: { x: 1.3, y: 9.6 },
+      doorCheck: { x: 2.0, y: 8.6 },
+      queueSpots: [
+        { x: 2.4, y: 8.0 },
+        { x: 3.1, y: 7.4 },
+        { x: 3.8, y: 6.8 }
+      ],
+      tables: [
+        { id: 1, x: 6.2, y: 2.0, seatX: 6.2, seatY: 2.75, serveX: 5.4, serveY: 2.2 },
+        { id: 2, x: 8.4, y: 2.0, seatX: 8.4, seatY: 2.75, serveX: 7.6, serveY: 2.2 },
+        { id: 3, x: 6.2, y: 4.9, seatX: 6.2, seatY: 5.65, serveX: 5.4, serveY: 5.1 },
+        { id: 4, x: 8.4, y: 4.9, seatX: 8.4, seatY: 5.65, serveX: 7.6, serveY: 5.1 },
+        { id: 5, x: 6.2, y: 7.8, seatX: 6.2, seatY: 8.55, serveX: 5.4, serveY: 8.0 },
+        { id: 6, x: 8.4, y: 7.8, seatX: 8.4, seatY: 8.55, serveX: 7.6, serveY: 8.0 }
+      ]
+    };
+
+    // 5 種溫馨日系日常穿搭（針織毛衣、背帶裙、卡其外套、貝雷帽、開襟衫）
+    const CUSTOMER_STYLES = [
+      { type: 'sweater',  main: '#E6A58A', sub: '#FFF5EB', hair: '#5A4032', hairStyle: 'bob' },
+      { type: 'overall',  main: '#7E9BB0', sub: '#FFF8F0', hair: '#3F2D24', hairStyle: 'twin' },
+      { type: 'trench',   main: '#C8A986', sub: '#F7EFE6', hair: '#6A4E3B', hairStyle: 'short' },
+      { type: 'beret',    main: '#96B39A', sub: '#C86D63', hair: '#4A3528', hairStyle: 'long' },
+      { type: 'cardigan', main: '#B997B0', sub: '#FFF7EE', hair: '#523B2E', hairStyle: 'bun' }
+    ];
+
+    // 暖棕繪本描邊常數
+    const INK_COLOR = '#4A3B32';
+    const SHADOW_COLOR = 'rgba(74, 59, 50, 0.18)';
+
+    /* ==========================================================================
+       3. 全局遊戲狀態與即時模擬世界 (Game & Sim State)
+       ========================================================================== */
+    let G = {};
+    let SIM = {};
+    let canvas, ctx;
+    let lastFrameTime = 0;
+
+    function createInitialGame() {
+      return {
+        day: 1,
+        phase: 'welcome', // welcome | pre_event | prep | running | mid_event | day_end | final
+        cash: 20000,
+        cumulativeProfit: 0,
+        reputation: 60,
+        esg: 50,
+        chefs: 1,
+        waiters: 1,
+        upgrades: { induction: false, qr: false, eco: false },
+
+        // 盤前設定預設值
+        price: 250,
+        ingredient: 'standard',
+        prepQty: 24,
+
+        // 播放控制
+        paused: false,
+        speed: 1,
+
+        // 當日事件狀態
+        dayPriceDiscount: 0,
+        dayDemandBonus: 0,
+        dayEventCash: 0,
+        dayFoodSafetyRisk: false,
+        dayFoodSafetyTriggered: false,
+        dayFraudRisk: false,
+        dayFraudTriggered: false,
+        dayStaffFatigue: false,
+        daySalvageEnabled: false,
+        midEventTriggered: false,
+
+        // 累計紀錄（供趨勢圖與終局診斷）
+        history: [{ day: 0, cash: 20000, profit: 0 }],
+        totalRevenue: 0,
+        totalSoldCost: 0,
+        totalWasteCost: 0,
+        totalQty: 0,
+        totalWasteQty: 0,
+        totalLostAngry: 0,
+        totalLostExpensive: 0,
+        totalLostSoldOut: 0,
+        totalCounterJams: 0,
+        ethicsGoodCount: 0,
+        ethicsTotalCount: 0,
+        bankruptReason: null
+      };
+    }
+
+    function createFreshSim() {
+      return {
+        elapsed: 0,
+        stockInitial: G.prepQty,
+        stockRemaining: G.prepQty,
+        dayRevenue: 0,
+        daySold: 0,
+        bepUnits: 1,
+        lostExpensive: 0,
+        lostAngry: 0,
+        lostSoldOut: 0,
+        counterJamsToday: 0,
+        jamWarned: false,
+
+        // 顧客生成排程
+        spawnQueue: [],
+        nextCustomerId: 1,
+
+        // 實體陣列
+        tables: POS.tables.map(t => ({
+          ...t,
+          state: 'empty', // empty | reserved | waiting_to_order | waiting_for_food | eating | dirty
+          customerId: null,
+          claimedByWaiter: null
+        })),
+        kitchenOrders: [], // { id, customerId, tableId }
+        counterDishes: [], // { id, customerId, tableId, claimedByWaiter }
+        chefs: [],
+        waiters: [],
+        customers: [],
+        floatingTexts: [], // { x, y, text, color, life, maxLife }
+        particles: [],     // { x, y, z, vx, vy, vz, type, size, color, life, maxLife }
+        queueCustomerIds: []
+      };
+    }
+
+    /* ==========================================================================
+       4. 財務計算輔助函式
+       ========================================================================== */
+    function getBaseRent() { return G.upgrades.eco ? 1300 : 1500; }
+    function getDailyFixedCost() { return getBaseRent() + G.chefs * 800 + G.waiters * 600; }
+    function getUnitCost() { return G.ingredient === 'eco' ? 115 : 90; }
+    function getRefPrice() { return G.ingredient === 'eco' ? 270 : 250; }
+    function getEffectivePrice() { return Math.max(120, G.price - G.dayPriceDiscount); }
+
+    function formatMoney(n, showPlus = false) {
+      const sign = n < 0 ? '-' : (showPlus && n > 0 ? '+' : '');
+      return `${sign}$${Math.abs(Math.round(n)).toLocaleString()}`;
+    }
+
+    function addLog(text, type = '') {
+      const list = document.getElementById('liveLogList');
+      const sec = Math.floor(SIM.elapsed || 0);
+      const ts = `00:${String(sec).padStart(2, '0')}`;
+      const div = document.createElement('div');
+      div.className = 'log-item' + (type ? ' ' + type : '');
+      div.innerHTML = `<span class="log-time">[${ts}]</span>${text}`;
+      list.prepend(div);
+      while (list.children.length > 30) list.removeChild(list.lastChild);
+    }
+
+    /* ==========================================================================
+       5. 頂部 HUD 與右側監控欄更新
+       ========================================================================== */
+    function updateHUD() {
+      const info = DAY_INFO[G.day - 1];
+      document.getElementById('topDayPill').textContent = `Day ${G.day} ${info.weekday}`;
+      const rem = Math.max(0, Math.ceil(DAY_DURATION - (SIM.elapsed || 0)));
+      document.getElementById('topTimerText').textContent = `${rem}s`;
+      document.getElementById('topTimerBar').style.width = `${Math.min(100, ((SIM.elapsed || 0) / DAY_DURATION) * 100)}%`;
+
+      document.getElementById('kpiCash').textContent = formatMoney(G.cash);
+      document.getElementById('kpiProfit').textContent = formatMoney(G.cumulativeProfit, true);
+      document.getElementById('kpiRep').textContent = `${G.reputation} / 100`;
+      document.getElementById('kpiEsg').textContent = `${G.esg} / 100`;
+
+      document.getElementById('kpiCashBox').className = 'kpi-chip' + (G.cash < 5000 ? ' danger' : '');
+      document.getElementById('kpiRepBox').className = 'kpi-chip' + (G.reputation <= 25 ? ' danger' : '');
+      document.getElementById('topGreenBadge').className = 'green-cert-pill' + (G.esg >= 75 ? ' active' : '');
+
+      // BEP 懸浮條
+      const bep = SIM.bepUnits || 1;
+      const pct = Math.min(100, (SIM.daySold / bep) * 75);
+      const reached = SIM.daySold >= bep;
+      const fillEl = document.getElementById('bepFill');
+      fillEl.style.width = `${reached ? Math.min(100, 75 + ((SIM.daySold - bep) / Math.max(5, bep)) * 25) : pct}%`;
+      fillEl.className = 'bep-fill' + (reached ? ' reached' : '');
+      document.getElementById('bepTitleText').textContent =
+        `當日損益兩平進度 (BEP)：已售 ${SIM.daySold} / ${bep} 份（當日營收 $${SIM.dayRevenue.toLocaleString()}）`;
+      const tag = document.getElementById('bepStatusTag');
+      tag.textContent = reached ? '✓ 已跨過損益兩平點（開始獲利）' : `尚差 ${Math.max(0, bep - SIM.daySold)} 份回本`;
+      tag.className = 'bep-status-tag' + (reached ? ' reached' : '');
+
+      // 冰箱庫存表
+      const initQ = SIM.stockInitial || 1;
+      const remQ = SIM.stockRemaining || 0;
+      const stockPct = Math.round((remQ / initQ) * 100);
+      document.getElementById('stockIngTag').textContent =
+        G.ingredient === 'eco' ? '在地低碳食材 ($115/份)' : '標準食材 ($90/份)';
+      document.getElementById('stockText').textContent = `${remQ} / ${initQ} 份`;
+      document.getElementById('stockPctText').textContent = `${stockPct}%`;
+      const sf = document.getElementById('stockFill');
+      sf.style.width = `${stockPct}%`;
+      sf.className = 'stock-fill' + (remQ === 0 ? ' empty' : (stockPct < 20 ? ' low' : ''));
+
+      // 現場瓶頸卡
+      document.getElementById('staffSummaryTag').textContent = `${G.chefs} 廚師 / ${G.waiters} 外場`;
+      const kCount = SIM.kitchenOrders ? SIM.kitchenOrders.length : 0;
+      const cCount = SIM.counterDishes ? SIM.counterDishes.length : 0;
+      document.getElementById('bnKitchenVal').textContent = `${kCount} 單`;
+      document.getElementById('bnKitchenBox').className = 'bn-box' + (kCount >= 4 ? ' danger' : (kCount >= 2 ? ' warn' : ''));
+      document.getElementById('bnCounterVal').textContent = `${cCount} / 4`;
+      document.getElementById('bnCounterBox').className = 'bn-box' + (cCount >= 4 ? ' danger' : (cCount >= 3 ? ' warn' : ''));
+
+      document.getElementById('lostExpVal').textContent = SIM.lostExpensive || 0;
+      document.getElementById('lostAngVal').textContent = SIM.lostAngry || 0;
+      document.getElementById('lostSoldVal').textContent = SIM.lostSoldOut || 0;
+    }
+
+    function togglePause() {
+      if (G.phase !== 'running') return;
+      G.paused = !G.paused;
+      const btn = document.getElementById('btnPause');
+      btn.textContent = G.paused ? '▶ 繼續' : '⏸ 暫停';
+      btn.className = 'ctrl-btn' + (G.paused ? ' active' : '');
+    }
+
+    function setSpeed(s) {
+      G.speed = s;
+      document.getElementById('btnSpeed1').className = 'ctrl-btn' + (s === 1 ? ' active' : '');
+      document.getElementById('btnSpeed2').className = 'ctrl-btn' + (s === 2 ? ' active' : '');
+    }
+
+    /* ==========================================================================
+       6. 盤前營運會議室與開門流程
+       ========================================================================== */
+    function openPrepFromWelcome() {
+      document.getElementById('welcomeModal').classList.remove('open');
+      beginDayFlow(1);
+    }
+
+    function beginDayFlow(dayNum) {
+      G.day = dayNum;
+      G.dayPriceDiscount = 0;
+      G.dayDemandBonus = 0;
+      G.dayEventCash = 0;
+      G.dayFoodSafetyRisk = false;
+      G.dayFoodSafetyTriggered = false;
+      G.dayFraudRisk = false;
+      G.dayFraudTriggered = false;
+      G.dayStaffFatigue = false;
+      G.daySalvageEnabled = false;
+      G.midEventTriggered = false;
+      G.paused = false;
+      document.getElementById('btnPause').textContent = '⏸ 暫停';
+      document.getElementById('btnPause').className = 'ctrl-btn';
+
+      // 若當日有開門前突發事件 (Day 2, 4, 6)，先跳事件再進會議室
+      const ev = EVENTS[dayNum];
+      if (ev && ev.timing === 'pre') {
+        openEventModal(dayNum);
+      } else {
+        openPrepModal();
+      }
+    }
+
+    function openPrepModal() {
+      G.phase = 'prep';
+      const info = DAY_INFO[G.day - 1];
+      document.getElementById('prepTitle').textContent = `Day ${G.day}（${info.weekday}）盤前營運會議室`;
+      document.getElementById('prepSubtitle').textContent =
+        `基礎來客預估約 ${info.baseDemand} 人｜請配置定價、備貨量、人力與設備投資`;
+
+      // 依今日基礎客流給一個合理預設建議備貨量（不超過60）
+      G.prepQty = Math.min(60, Math.max(10, Math.round(info.baseDemand * 1.05 / 2) * 2));
+      document.getElementById('prepPriceSlider').value = G.price;
+      document.getElementById('prepQtySlider').value = G.prepQty;
+
+      renderPrepState();
+      document.getElementById('prepModal').classList.add('open');
+    }
+
+    function setPrepIngredient(type) {
+      G.ingredient = type;
+      renderPrepState();
+    }
+
+    function onPrepInput() {
+      G.price = parseInt(document.getElementById('prepPriceSlider').value, 10);
+      G.prepQty = parseInt(document.getElementById('prepQtySlider').value, 10);
+      renderPrepState();
+    }
+
+    function adjustStaff(role, delta) {
+      G[role] = Math.max(1, Math.min(3, G[role] + delta));
+      renderPrepState();
+    }
+
+    function buyUpgrade(key) {
+      const costs = { induction: 3500, qr: 3000, eco: 3200 };
+      if (G.upgrades[key] || G.cash < costs[key]) return;
+      G.cash -= costs[key];
+      G.cumulativeProfit -= costs[key];
+      G.upgrades[key] = true;
+      if (key === 'induction') G.esg = Math.min(100, G.esg + 5);
+      if (key === 'eco') G.esg = Math.min(100, G.esg + 15);
+      addLog(`資本支出：購入設備升級 (-$${costs[key].toLocaleString()})`, 'good');
+      renderPrepState();
+      updateHUD();
+    }
+
+    function renderPrepState() {
+      document.getElementById('prepCashTag').textContent = `目前現金：${formatMoney(G.cash)}`;
+      document.getElementById('prepPriceVal').textContent = `$${G.price} / 份`;
+      document.getElementById('prepQtyVal').textContent = `${G.prepQty} 份`;
+
+      document.getElementById('prepIngStd').className = 'ing-btn' + (G.ingredient === 'standard' ? ' active' : '');
+      document.getElementById('prepIngEco').className = 'ing-btn' + (G.ingredient === 'eco' ? ' active eco' : '');
+
+      // 人力與固定成本
+      document.getElementById('prepChefCount').textContent = G.chefs;
+      document.getElementById('prepWaiterCount').textContent = G.waiters;
+      document.getElementById('btnChefMinus').disabled = G.chefs <= 1;
+      document.getElementById('btnChefPlus').disabled = G.chefs >= 3;
+      document.getElementById('btnWaiterMinus').disabled = G.waiters <= 1;
+      document.getElementById('btnWaiterPlus').disabled = G.waiters >= 3;
+
+      const rent = getBaseRent();
+      const wages = G.chefs * 800 + G.waiters * 600;
+      const fc = rent + wages;
+      document.getElementById('prepRentTxt').textContent = `$${rent.toLocaleString()}`;
+      document.getElementById('prepWageTxt').textContent = `$${wages.toLocaleString()}`;
+      document.getElementById('prepFcTotal').textContent = `$${fc.toLocaleString()}`;
+
+      // 升級按鈕狀態
+      const upgMap = [
+        { key: 'induction', card: 'upgCardInduction', btn: 'btnBuyInduction', cost: 3500 },
+        { key: 'qr', card: 'upgCardQr', btn: 'btnBuyQr', cost: 3000 },
+        { key: 'eco', card: 'upgCardEco', btn: 'btnBuyEco', cost: 3200 }
+      ];
+      upgMap.forEach(u => {
+        const cardEl = document.getElementById(u.card);
+        const btnEl = document.getElementById(u.btn);
+        if (G.upgrades[u.key]) {
+          cardEl.className = 'upgrade-card owned';
+          btnEl.className = 'buy-btn owned-tag';
+          btnEl.textContent = '✓ 已啟用';
+          btnEl.disabled = true;
+        } else {
+          cardEl.className = 'upgrade-card';
+          btnEl.className = 'buy-btn';
+          btnEl.textContent = `$${u.cost.toLocaleString()} 購買`;
+          btnEl.disabled = G.cash < u.cost;
+        }
+      });
+
+      // 即時財務試算盒
+      const c = getUnitCost();
+      const upfront = fc + G.prepQty * c;
+      const unitMargin = G.price - c;
+      const marginPct = ((unitMargin / G.price) * 100).toFixed(1);
+      const bep = unitMargin > 0 ? Math.ceil(fc / unitMargin) : 999;
+
+      document.getElementById('prevUpfront').textContent = `$${upfront.toLocaleString()}`;
+      document.getElementById('prevMargin').textContent = `${marginPct}%`;
+      document.getElementById('prevBep').textContent = `${bep} 份`;
+
+      const overBudget = upfront > G.cash;
+      document.getElementById('prepPreviewBox').className = 'preview-box' + (overBudget ? ' danger' : '');
+      document.getElementById('prepCashWarning').style.display = overBudget ? 'block' : 'none';
+      // 若連最低備貨 10 份 + 1 廚 + 1 外場都付不起，仍允許點擊觸發現金流斷裂破產教學
+      const minPossible = rent + 1400 + 10 * 90;
+      document.getElementById('btnStartDay').disabled = overBudget && (G.cash >= minPossible);
+    }
+
+    function confirmPrepAndOpen() {
+      const fc = getDailyFixedCost();
+      const c = getUnitCost();
+      const purchaseCost = G.prepQty * c;
+      const upfront = fc + purchaseCost;
+
+      // 先扣固定成本與食材進貨款
+      G.cash -= upfront;
+      G.cumulativeProfit -= upfront;
+
+      document.getElementById('prepModal').classList.remove('open');
+
+      if (G.cash < 0) {
+        G.bankruptReason = `現金流斷裂！Day ${G.day} 開門前預付固定成本與食材進貨共 $${upfront.toLocaleString()}，導致手頭現金見底破產。`;
+        G.history.push({ day: G.day, cash: G.cash, profit: G.cumulativeProfit });
+        updateHUD();
+        openFinalModal();
+        return;
+      }
+
+      // 初始化當日即時模擬世界
+      SIM = createFreshSim();
+      SIM.bepUnits = Math.max(1, Math.ceil(fc / Math.max(1, G.price - c)));
+      SIM.fcPaid = fc;
+      SIM.purchasePaid = purchaseCost;
+      SIM.unitCost = c;
+
+      // 生成內場廚師
+      for (let i = 0; i < G.chefs; i++) {
+        SIM.chefs.push({
+          id: i + 1,
+          stoveIdx: i,
+          x: POS.stoves[i].x,
+          y: POS.stoves[i].y + 0.75,
+          state: 'idle', // idle | to_fridge | to_stove | cooking | to_counter | wait_counter
+          order: null,
+          cookTimer: 0,
+          cookDuration: G.upgrades.induction ? 1.5 : 2.4,
+          bubble: '',
+          walkPhase: 0
+        });
+      }
+
+      // 生成外場服務生
+      for (let i = 0; i < G.waiters; i++) {
+        SIM.waiters.push({
+          id: i + 1,
+          x: 5.0 + i * 0.7,
+          y: 3.6 + i * 0.5,
+          hairStyle: i % 2 === 0 ? 'bun' : 'bob',
+          state: 'idle', // idle | to_clean | cleaning | to_pickup | to_deliver | to_order | taking_order | to_trash
+          targetTableId: null,
+          dish: null,
+          actionTimer: 0,
+          carrying: null, // null | 'food' | 'dirty'
+          walkPhase: 0
+        });
+      }
+
+      // 排程前 62 秒內均勻上門顧客，確保尾段顧客有足夠時間用餐結帳
+      scheduleCustomersForDay(0, 62);
+
+      document.getElementById('liveLogList').innerHTML = '';
+      addLog(`Day ${G.day} 開門營業！預扣固定成本 $${fc.toLocaleString()}、進貨 ${G.prepQty} 份 ($${purchaseCost.toLocaleString()})。`);
+
+      G.phase = 'running';
+      updateHUD();
+    }
+
+    function scheduleCustomersForDay(startSec, endSec, bonusMultiplier = null) {
+      const info = DAY_INFO[G.day - 1];
+      const mRep = 0.7 + (G.reputation / 100) * 0.6;
+      const effP = getEffectivePrice();
+      const refP = getRefPrice();
+      const diff = effP - refP;
+      let mPrice = diff >= 0 ? 1 - (diff / 20) * 0.12 : 1 + (Math.abs(diff) / 20) * 0.10;
+      mPrice = Math.max(0.35, Math.min(1.6, mPrice));
+      const mGreen = G.esg >= 75 ? 1.10 : 1.0;
+      const mEvent = 1.0 + G.dayDemandBonus;
+
+      const fullCount = Math.max(6, Math.round(info.baseDemand * mRep * mPrice * mEvent * mGreen));
+      // 額外加入因高價而「進門看價目表後搖頭離開」的真實感路人，讓價格彈性肉眼可見
+      const priceRejectExtras = diff > 0 ? Math.round((diff / 20) * 3.5) : 0;
+
+      const spanRatio = (endSec - startSec) / 62;
+      const count = bonusMultiplier !== null
+        ? Math.max(2, Math.round(info.baseDemand * bonusMultiplier * spanRatio))
+        : Math.round(fullCount * spanRatio);
+
+      const newTimes = [];
+      for (let i = 0; i < count; i++) {
+        const t = startSec + ((i + 0.3 + Math.random() * 0.5) / Math.max(1, count)) * (endSec - startSec);
+        newTimes.push({ time: t, forceRejectExpensive: false });
+      }
+      if (bonusMultiplier === null) {
+        for (let j = 0; j < priceRejectExtras; j++) {
+          const t = startSec + Math.random() * (endSec - startSec);
+          newTimes.push({ time: t, forceRejectExpensive: true });
+        }
+      }
+      SIM.spawnQueue.push(...newTimes);
+      SIM.spawnQueue.sort((a, b) => a.time - b.time);
+    }
+
+    /* ==========================================================================
+       7. 突發事件系統 (開門前 / 營業中暫停)
+       ========================================================================== */
+    function openEventModal(dayNum) {
+      const ev = EVENTS[dayNum];
+      G.phase = ev.timing === 'pre' ? 'pre_event' : 'mid_event';
+
+      document.getElementById('evTitle').textContent = ev.title;
+      document.getElementById('evTopic').textContent = ev.topic;
+      document.getElementById('evDesc').textContent = ev.desc;
+      document.getElementById('evResBox').className = 'ev-res-box';
+      document.getElementById('btnEvContinue').style.display = 'none';
+
+      const optEl = document.getElementById('evOptions');
+      optEl.style.display = 'grid';
+      optEl.innerHTML = `
+        <button type="button" class="ev-btn" onclick="resolveEvent(${dayNum}, 'A')">
+          <span class="pill mid" style="width:fit-content;">短期省錢 / 高風險</span>
+          <strong style="font-size:0.94rem;">${ev.optA.label}</strong>
+          <span style="font-size:0.8rem; color:var(--text-muted);">${ev.optA.desc}</span>
+        </button>
+        <button type="button" class="ev-btn" onclick="resolveEvent(${dayNum}, 'B')">
+          <span class="pill high" style="width:fit-content;">合規 / 長期價值</span>
+          <strong style="font-size:0.94rem;">${ev.optB.label}</strong>
+          <span style="font-size:0.8rem; color:var(--text-muted);">${ev.optB.desc}</span>
+        </button>
+      `;
+      document.getElementById('eventModal').classList.add('open');
+    }
+
+    function resolveEvent(dayNum, choice) {
+      let cashD = 0, repD = 0, esgD = 0;
+      let head = '', body = '', tone = '';
+
+      if (dayNum === 2) {
+        G.ethicsTotalCount++;
+        if (choice === 'A') {
+          G.dayFoodSafetyRisk = true;
+          head = '決定照常使用食材';
+          body = '省下了 $1,800，但今日營業中（約第 30 秒）有 60% 機率爆發食安客訴與衛生重罰！';
+        } else {
+          cashD = -1800; repD = 5; G.ethicsGoodCount++;
+          head = '守住食安底線，全數重購';
+          body = '立即支出 $1,800 更換新鮮食材，排除食安風險並贏得顧客信任（口碑 +5）。';
+          tone = 'good';
+        }
+      } else if (dayNum === 3) {
+        if (choice === 'A') {
+          G.dayPriceDiscount = 40;
+          scheduleCustomersForDay(SIM.elapsed + 1, 62, 0.25);
+          head = '發動降價 $40 價格戰';
+          body = '成功搶回 +25% 剩餘客流，但後續成交每份減少 $40 毛利，請注意 BEP 進度！';
+          addLog('事件：啟動現場降價 $40 促銷 (+25%客流)', 'warn');
+        } else {
+          cashD = -1200; repD = 8;
+          head = '贈送開胃菜，穩住品牌定價';
+          body = '支出 $1,200 強化用餐體驗，避開流血價格戰並提升品牌口碑 +8。';
+          tone = 'good';
+          addLog('事件：贈送開胃菜穩住客單價 (-$1,200, 口碑+8)', 'good');
+        }
+      } else if (dayNum === 4) {
+        if (choice === 'A') {
+          esgD = -6;
+          head = '維持一次性包材';
+          body = '保住了短期現金，但永續指數下降 -6 分。';
+          tone = 'bad';
+        } else {
+          cashD = -1500; esgD = 12; repD = 4; G.dayDemandBonus += 0.15;
+          head = '響應無塑減碳示範店';
+          body = '支出 $1,500 升級環保包材，獲得 ESG +12、口碑 +4，且今日客流額外增加 +15%！';
+          tone = 'good';
+        }
+      } else if (dayNum === 5) {
+        G.ethicsTotalCount++;
+        if (choice === 'A') {
+          G.dayStaffFatigue = true; repD = -10; esgD = -8;
+          head = '要求帶病撐完班表';
+          body = '雖省下支援費，但全體員工疲勞移速下降 25%，口碑 -10、ESG -8。';
+          tone = 'bad';
+          addLog('事件：員工疲勞移速 -25% (口碑-10, ESG-8)', 'bad');
+        } else {
+          cashD = -1200; repD = 6; esgD = 5; G.ethicsGoodCount++;
+          head = '准假並急調計時人力';
+          body = '支出 $1,200 確保現場維持滿速運轉，展現友善職場（口碑 +6、ESG +5）。';
+          tone = 'good';
+          addLog('事件：急調計時人力支援 (-$1,200, 口碑+6)', 'good');
+        }
+      } else if (dayNum === 6) {
+        G.ethicsTotalCount++;
+        if (choice === 'A') {
+          cashD = -2500; G.dayDemandBonus += 0.40; G.dayFraudRisk = true;
+          head = '簽約誇大產地業配';
+          body = '支出 $2,500 換取今日 +40% 暴增人潮，但打烊前有 50% 機率被踢爆造假！';
+        } else {
+          cashD = -1000; repD = 6; G.dayDemandBonus += 0.15; G.ethicsGoodCount++;
+          head = '堅持誠信真實開箱';
+          body = '支出 $1,000 獲得 +15% 穩健客流與口碑 +6，零造假風險。';
+          tone = 'good';
+        }
+      } else if (dayNum === 7) {
+        if (choice === 'A') {
+          repD = 2;
+          head = '維持原價形象';
+          body = '品牌定價一致（口碑 +2），打烊未售完食材將照常報廢。';
+          addLog('事件：堅持原價不出清 (口碑+2)');
+        } else {
+          G.daySalvageEnabled = true; esgD = 10; repD = 4;
+          head = '已開啟惜食 7 折盲盒出清';
+          body = '打烊剩餘食材將回收 50% 成本並免除剩食 ESG 懲罰，立即獲 ESG +10、口碑 +4！';
+          tone = 'good';
+          addLog('事件：啟用惜食盲盒出清 (ESG+10, 口碑+4)', 'good');
+        }
+      }
+
+      G.cash += cashD;
+      G.cumulativeProfit += cashD;
+      G.dayEventCash += cashD;
+      G.reputation = Math.max(0, Math.min(100, G.reputation + repD));
+      G.esg = Math.max(0, Math.min(100, G.esg + esgD));
+
+      document.getElementById('evOptions').style.display = 'none';
+      const box = document.getElementById('evResBox');
+      box.className = 'ev-res-box show ' + tone;
+      document.getElementById('evResHead').textContent = head;
+      document.getElementById('evResBody').textContent = body;
+      const btn = document.getElementById('btnEvContinue');
+      btn.textContent = EVENTS[dayNum].timing === 'pre' ? '進入盤前營運會議室' : '恢復營業實況';
+      btn.style.display = 'block';
+      updateHUD();
+    }
+
+    function closeEventModal() {
+      document.getElementById('eventModal').classList.remove('open');
+      if (checkImmediateBankrupt()) return;
+
+      if (G.phase === 'pre_event') {
+        openPrepModal();
+      } else {
+        G.phase = 'running';
+      }
+    }
+
+    function checkImmediateBankrupt() {
+      if (G.cash < 0) {
+        G.bankruptReason = `現金流斷裂！Day ${G.day} 事件或營運支出導致現金餘額跌破 $0，資金周轉不靈破產。`;
+        G.history.push({ day: G.day, cash: G.cash, profit: G.cumulativeProfit });
+        openFinalModal();
+        return true;
+      }
+      if (G.reputation <= 0) {
+        G.bankruptReason = `商譽徹底崩盤！Day ${G.day} 品牌口碑歸零，遭市場徹底淘汰。`;
+        G.history.push({ day: G.day, cash: G.cash, profit: G.cumulativeProfit });
+        openFinalModal();
+        return true;
+      }
+      return false;
+    }
+
+    /* ==========================================================================
+       8. 即時模擬核心迴圈與角色 AI 狀態機 (Simulation Engine)
+       ========================================================================== */
+    function moveTowards(entity, tx, ty, speed, dt) {
+      const dx = tx - entity.x;
+      const dy = ty - entity.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= speed * dt || dist < 0.05) {
+        entity.x = tx;
+        entity.y = ty;
+        return true;
+      }
+      entity.x += (dx / dist) * speed * dt;
+      entity.y += (dy / dist) * speed * dt;
+      entity.walkPhase = (entity.walkPhase || 0) + dt * 11;
+      return false;
+    }
+
+    function spawnFloatText(x, y, text, color) {
+      SIM.floatingTexts.push({ x, y, text, color, life: 1.5, maxLife: 1.5 });
+    }
+
+    function spawnParticle(x, y, z, type, color = '#FFFFFF') {
+      if (!SIM.particles || SIM.particles.length > 90) return;
+      const spread = type === 'sparkle' ? 0.55 : 0.18;
+      SIM.particles.push({
+        x: x + (Math.random() - 0.5) * 0.22,
+        y: y + (Math.random() - 0.5) * 0.22,
+        z,
+        vx: (Math.random() - 0.5) * spread,
+        vy: (Math.random() - 0.5) * spread,
+        vz: type === 'steam' ? 16 + Math.random() * 8 : (type === 'sparkle' ? 22 + Math.random() * 14 : 18),
+        type,
+        size: type === 'steam' ? 3.5 + Math.random() * 3 : (type === 'sparkle' ? 3.2 : 5.5),
+        color,
+        life: type === 'sparkle' ? 0.85 : 1.35,
+        maxLife: type === 'sparkle' ? 0.85 : 1.35
+      });
+    }
+
+    function updateSimulation(dt) {
+      if (G.phase !== 'running' || G.paused) return;
+      const scaledDt = dt * G.speed;
+      SIM.elapsed += scaledDt;
+
+      // 1. 營業中突發事件觸發 (Day 3, 5, 7)
+      const ev = EVENTS[G.day];
+      if (ev && ev.timing === 'mid' && !G.midEventTriggered && SIM.elapsed >= ev.triggerSec) {
+        G.midEventTriggered = true;
+        openEventModal(G.day);
+        return;
+      }
+
+      // 2. Day 2 食安風險爆發檢定 (t = 30s)
+      if (G.day === 2 && G.dayFoodSafetyRisk && !G.dayFoodSafetyTriggered && SIM.elapsed >= 30) {
+        G.dayFoodSafetyTriggered = true;
+        if (Math.random() < 0.6) {
+          G.cash -= 4500;
+          G.cumulativeProfit -= 4500;
+          G.dayEventCash -= 4500;
+          G.reputation = Math.max(0, G.reputation - 20);
+          addLog('⚠️ 食安客訴爆發！衛生罰款 -$4,500、口碑 -20，店內客人驚慌離席！', 'bad');
+          spawnFloatText(5.5, 4.5, '⚠️ 食安罰款 -$4,500', '#C85A53');
+          // 店內等待中客人驚慌離席
+          SIM.customers.forEach(c => {
+            if (c.state === 'waiting_to_order' || c.state === 'waiting_for_food') {
+              c.bubble = '🤢 驚慌逃離';
+              c.state = 'leaving';
+              const tbl = SIM.tables.find(t => t.id === c.tableId);
+              if (tbl) { tbl.state = 'empty'; tbl.customerId = null; tbl.claimedByWaiter = null; }
+            }
+          });
+          if (checkImmediateBankrupt()) return;
+        } else {
+          addLog('食材僥倖未引發食安客訴，逃過一劫。', 'warn');
+        }
+      }
+
+      // 3. Day 6 網紅誇大造假踢爆檢定 (t = 60s)
+      if (G.day === 6 && G.dayFraudRisk && !G.dayFraudTriggered && SIM.elapsed >= 60) {
+        G.dayFraudTriggered = true;
+        if (Math.random() < 0.5) {
+          G.reputation = Math.max(0, G.reputation - 25);
+          addLog('⚠️ 業配造假遭網友踢爆！品牌口碑重挫 -25 分！', 'bad');
+          spawnFloatText(2.5, 7.5, '⚠️ 造假踢爆 口碑-25', '#C85A53');
+          if (checkImmediateBankrupt()) return;
+        } else {
+          addLog('網紅爆紅影片未遭質疑，帶來高人氣！', 'warn');
+        }
+      }
+
+      // 4. 生成顧客
+      while (SIM.spawnQueue.length > 0 && SIM.spawnQueue[0].time <= SIM.elapsed) {
+        const item = SIM.spawnQueue.shift();
+        const styleObj = CUSTOMER_STYLES[Math.floor(Math.random() * CUSTOMER_STYLES.length)];
+        SIM.customers.push({
+          id: SIM.nextCustomerId++,
+          x: POS.doorSpawn.x,
+          y: POS.doorSpawn.y,
+          style: styleObj,
+          state: 'entering',
+          forceRejectExpensive: item.forceRejectExpensive,
+          tableId: null,
+          patience: 12,
+          maxPatience: 12,
+          eatTimer: 0,
+          bubble: '',
+          bubbleTimer: 0,
+          walkPhase: 0
+        });
+      }
+
+      const staffSpeedMult = G.dayStaffFatigue ? 0.75 : 1.0;
+
+      // 5. 更新廚師 AI（移速提升約 30%）
+      SIM.chefs.forEach(chef => {
+        const speed = 3.3 * staffSpeedMult;
+        if (chef.state === 'idle') {
+          if (SIM.kitchenOrders.length > 0) {
+            if (SIM.stockRemaining <= 0) {
+              chef.bubble = '📦 缺料';
+            } else {
+              chef.bubble = '';
+              chef.order = SIM.kitchenOrders.shift();
+              chef.state = 'to_fridge';
+            }
+          } else {
+            chef.bubble = '';
+          }
+        } else if (chef.state === 'to_fridge') {
+          if (moveTowards(chef, POS.fridge.x + 0.4, POS.fridge.y + 0.5, speed, scaledDt)) {
+            if (SIM.stockRemaining > 0) {
+              SIM.stockRemaining--;
+              chef.state = 'to_stove';
+            } else {
+              // 庫存剛好被另一廚師拿完
+              SIM.kitchenOrders.unshift(chef.order);
+              chef.order = null;
+              chef.state = 'idle';
+              chef.bubble = '📦 缺料';
+            }
+          }
+        } else if (chef.state === 'to_stove') {
+          const st = POS.stoves[chef.stoveIdx];
+          if (moveTowards(chef, st.x, st.y + 0.75, speed, scaledDt)) {
+            chef.state = 'cooking';
+            chef.cookTimer = 0;
+            chef.cookDuration = G.upgrades.induction ? 1.5 : 2.4;
+          }
+        } else if (chef.state === 'cooking') {
+          chef.cookTimer += scaledDt * staffSpeedMult;
+          chef.walkPhase = (chef.walkPhase || 0) + scaledDt * 18; // 翻炒動態
+          // 灶台烹飪持續飄出柔和白煙粒子
+          if (Math.random() < scaledDt * 5.5) {
+            const st = POS.stoves[chef.stoveIdx];
+            spawnParticle(st.x + 0.05, st.y + 0.1, 22, 'steam', 'rgba(255,255,255,0.85)');
+          }
+          if (chef.cookTimer >= chef.cookDuration) {
+            chef.state = 'to_counter';
+          }
+        } else if (chef.state === 'to_counter') {
+          if (moveTowards(chef, POS.counterChef.x, POS.counterChef.y + (chef.stoveIdx - 1) * 0.4, speed, scaledDt)) {
+            chef.state = 'wait_counter';
+          }
+        } else if (chef.state === 'wait_counter') {
+          if (SIM.counterDishes.length < 4) {
+            SIM.counterDishes.push({
+              id: chef.order.id,
+              customerId: chef.order.customerId,
+              tableId: chef.order.tableId,
+              claimedByWaiter: null
+            });
+            chef.order = null;
+            chef.bubble = '';
+            chef.state = 'idle';
+            SIM.jamWarned = false;
+          } else {
+            chef.bubble = '⚠️ 出餐口滿';
+            if (!SIM.jamWarned) {
+              SIM.jamWarned = true;
+              SIM.counterJamsToday++;
+              G.totalCounterJams++;
+              addLog('⚠️ 出餐口已堆滿 4 份，廚師停工等待！外場人手不足。', 'warn');
+            }
+          }
+        }
+      });
+
+      // 6. 更新外場服務生 AI (嚴格優先權：1.清桌 -> 2.送菜 -> 3.點餐，移速提升)
+      SIM.waiters.forEach(w => {
+        const speed = 4.0 * staffSpeedMult;
+        if (w.state === 'idle') {
+          // 優先 1：清理待收空盤餐桌
+          const dirtyTbl = SIM.tables.find(t => t.state === 'dirty' && !t.claimedByWaiter);
+          if (dirtyTbl) {
+            dirtyTbl.claimedByWaiter = w.id;
+            w.targetTableId = dirtyTbl.id;
+            w.state = 'to_clean';
+            return;
+          }
+          // 優先 2：出餐口端菜送至餐桌
+          const readyDish = SIM.counterDishes.find(d => !d.claimedByWaiter);
+          if (readyDish) {
+            readyDish.claimedByWaiter = w.id;
+            w.dish = readyDish;
+            w.state = 'to_pickup';
+            return;
+          }
+          // 優先 3：為舉手點餐顧客點餐（若未升級 QR 點餐）
+          if (!G.upgrades.qr) {
+            const ordTbl = SIM.tables.find(t => t.state === 'waiting_to_order' && !t.claimedByWaiter);
+            if (ordTbl) {
+              ordTbl.claimedByWaiter = w.id;
+              w.targetTableId = ordTbl.id;
+              w.state = 'to_order';
+              return;
+            }
+          }
+        } else if (w.state === 'to_clean') {
+          const tbl = SIM.tables.find(t => t.id === w.targetTableId);
+          if (!tbl || tbl.state !== 'dirty') { w.state = 'idle'; return; }
+          if (moveTowards(w, tbl.serveX, tbl.serveY, speed, scaledDt)) {
+            w.state = 'cleaning';
+            w.actionTimer = 0.7;
+          }
+        } else if (w.state === 'cleaning') {
+          w.actionTimer -= scaledDt;
+          if (w.actionTimer <= 0) {
+            const tbl = SIM.tables.find(t => t.id === w.targetTableId);
+            if (tbl) { tbl.state = 'empty'; tbl.customerId = null; tbl.claimedByWaiter = null; }
+            w.carrying = 'dirty';
+            w.targetTableId = null;
+            w.state = 'to_trash';
+            assignNextQueuedCustomer();
+          }
+        } else if (w.state === 'to_trash') {
+          if (moveTowards(w, POS.counterWaiter.x, POS.counterWaiter.y + 1.0, speed, scaledDt)) {
+            w.carrying = null;
+            w.state = 'idle';
+          }
+        } else if (w.state === 'to_pickup') {
+          if (moveTowards(w, POS.counterWaiter.x, POS.counterWaiter.y, speed, scaledDt)) {
+            const idx = SIM.counterDishes.indexOf(w.dish);
+            if (idx !== -1) SIM.counterDishes.splice(idx, 1);
+            w.carrying = 'food';
+            w.state = 'to_deliver';
+          }
+        } else if (w.state === 'to_deliver') {
+          const tbl = SIM.tables.find(t => t.id === w.dish.tableId);
+          const cust = SIM.customers.find(c => c.id === w.dish.customerId && c.state === 'waiting_for_food');
+          if (!tbl || !cust) {
+            // 客人已氣走，送去回收
+            w.dish = null;
+            w.carrying = 'dirty';
+            w.state = 'to_trash';
+            return;
+          }
+          if (moveTowards(w, tbl.serveX, tbl.serveY, speed, scaledDt)) {
+            cust.state = 'eating';
+            cust.eatTimer = EAT_TIME;
+            cust.bubble = '😋';
+            cust.bubbleTimer = 1.2;
+            tbl.state = 'eating';
+            w.dish = null;
+            w.carrying = null;
+            w.state = 'idle';
+          }
+        } else if (w.state === 'to_order') {
+          const tbl = SIM.tables.find(t => t.id === w.targetTableId);
+          const cust = tbl ? SIM.customers.find(c => c.id === tbl.customerId && c.state === 'waiting_to_order') : null;
+          if (!tbl || !cust) {
+            if (tbl) tbl.claimedByWaiter = null;
+            w.state = 'idle';
+            return;
+          }
+          if (moveTowards(w, tbl.serveX, tbl.serveY, speed, scaledDt)) {
+            w.state = 'taking_order';
+            w.actionTimer = 0.5;
+          }
+        } else if (w.state === 'taking_order') {
+          w.actionTimer -= scaledDt;
+          if (w.actionTimer <= 0) {
+            const tbl = SIM.tables.find(t => t.id === w.targetTableId);
+            const cust = tbl ? SIM.customers.find(c => c.id === tbl.customerId && c.state === 'waiting_to_order') : null;
+            if (tbl) tbl.claimedByWaiter = null;
+            if (cust) {
+              cust.state = 'waiting_for_food';
+              cust.patience = 14;
+              cust.maxPatience = 14;
+              tbl.state = 'waiting_for_food';
+              SIM.kitchenOrders.push({ id: Date.now() + Math.random(), customerId: cust.id, tableId: tbl.id });
+            }
+            w.targetTableId = null;
+            w.state = 'idle';
+          }
+        }
+      });
+
+      // 7. 更新顧客 AI（移速提升約 30%）
+      const custSpeed = 3.1;
+      for (let i = SIM.customers.length - 1; i >= 0; i--) {
+        const c = SIM.customers[i];
+        if (c.bubbleTimer > 0) {
+          c.bubbleTimer -= scaledDt;
+          if (c.bubbleTimer <= 0) c.bubble = '';
+        }
+
+        if (c.state === 'entering') {
+          if (moveTowards(c, POS.doorCheck.x, POS.doorCheck.y, custSpeed, scaledDt)) {
+            // 進門評估價目與庫存
+            if (c.forceRejectExpensive) {
+              c.bubble = '💸 太貴了';
+              c.bubbleTimer = 2.0;
+              SIM.lostExpensive++;
+              G.totalLostExpensive++;
+              addLog('顧客嫌定價太貴掉頭離開 (💸 太貴了)', 'warn');
+              c.state = 'leaving';
+            } else if (SIM.stockRemaining <= 0) {
+              c.bubble = '❌ 售完';
+              c.bubbleTimer = 2.0;
+              SIM.lostSoldOut++;
+              G.totalLostSoldOut++;
+              addLog('食材已售完，進門顧客撲空離開 (❌ 售完)', 'bad');
+              c.state = 'leaving';
+            } else {
+              const freeTbl = SIM.tables.find(t => t.state === 'empty');
+              if (freeTbl) {
+                freeTbl.state = 'reserved';
+                freeTbl.customerId = c.id;
+                c.tableId = freeTbl.id;
+                c.state = 'to_table';
+              } else if (SIM.queueCustomerIds.length < 3) {
+                SIM.queueCustomerIds.push(c.id);
+                c.state = 'queued';
+                c.patience = 13;
+                c.maxPatience = 13;
+              } else {
+                c.bubble = '👥 客滿';
+                c.bubbleTimer = 1.8;
+                SIM.lostAngry++;
+                G.totalLostAngry++;
+                c.state = 'leaving';
+              }
+            }
+          }
+        } else if (c.state === 'queued') {
+          const qIdx = SIM.queueCustomerIds.indexOf(c.id);
+          if (qIdx >= 0) {
+            const sp = POS.queueSpots[qIdx];
+            moveTowards(c, sp.x, sp.y, custSpeed, scaledDt);
+          }
+          c.patience -= scaledDt;
+          if (c.patience <= 0) {
+            SIM.queueCustomerIds = SIM.queueCustomerIds.filter(id => id !== c.id);
+            c.bubble = '💢 等太久';
+            c.bubbleTimer = 2.0;
+            SIM.lostAngry++;
+            G.totalLostAngry++;
+            G.reputation = Math.max(0, G.reputation - 3);
+            addLog('候位客人不耐久候生氣離場 (口碑 -3)', 'bad');
+            c.state = 'leaving';
+            if (checkImmediateBankrupt()) return;
+          }
+        } else if (c.state === 'to_table') {
+          const tbl = SIM.tables.find(t => t.id === c.tableId);
+          if (moveTowards(c, tbl.seatX, tbl.seatY, custSpeed, scaledDt)) {
+            if (G.upgrades.qr) {
+              // 桌邊 QR 掃碼自動點餐
+              c.bubble = '📱 自動點餐';
+              c.bubbleTimer = 1.2;
+              c.state = 'waiting_for_food';
+              c.patience = 14;
+              c.maxPatience = 14;
+              tbl.state = 'waiting_for_food';
+              SIM.kitchenOrders.push({ id: Date.now() + Math.random(), customerId: c.id, tableId: tbl.id });
+            } else {
+              c.state = 'waiting_to_order';
+              c.patience = 12;
+              c.maxPatience = 12;
+              tbl.state = 'waiting_to_order';
+            }
+          }
+        } else if (c.state === 'waiting_to_order' || c.state === 'waiting_for_food') {
+          c.patience -= scaledDt;
+          if (c.patience <= 0) {
+            const tbl = SIM.tables.find(t => t.id === c.tableId);
+            if (tbl) { tbl.state = 'empty'; tbl.customerId = null; tbl.claimedByWaiter = null; }
+            SIM.kitchenOrders = SIM.kitchenOrders.filter(o => o.customerId !== c.id);
+            c.bubble = '💢 氣走';
+            c.bubbleTimer = 2.2;
+            SIM.lostAngry++;
+            G.totalLostAngry++;
+            G.reputation = Math.max(0, G.reputation - 3);
+            addLog(`桌 ${c.tableId} 客人等到生氣離席 (口碑 -3)`, 'bad');
+            c.state = 'leaving';
+            assignNextQueuedCustomer();
+            if (checkImmediateBankrupt()) return;
+          }
+        } else if (c.state === 'eating') {
+          c.eatTimer -= scaledDt;
+          // 顧客享用美食時頭頂浮起暖粉小愛心或閃亮星星
+          if (Math.random() < scaledDt * 1.6) {
+            const isHeart = Math.random() < 0.7;
+            spawnParticle(c.x, c.y, 38, isHeart ? 'heart' : 'star', isHeart ? '#E8838B' : '#F2B84B');
+          }
+          if (c.eatTimer <= 0) {
+            const tbl = SIM.tables.find(t => t.id === c.tableId);
+            if (tbl) tbl.state = 'dirty';
+            c.state = 'to_cashier';
+          }
+        } else if (c.state === 'to_cashier') {
+          if (moveTowards(c, POS.cashierCustomer.x, POS.cashierCustomer.y, custSpeed, scaledDt)) {
+            const paid = getEffectivePrice();
+            G.cash += paid;
+            G.cumulativeProfit += paid;
+            SIM.dayRevenue += paid;
+            SIM.daySold += 1;
+            spawnFloatText(POS.cashierCustomer.x, POS.cashierCustomer.y - 0.6, `+$${paid}`, '#3D8B6E');
+            // 結帳金色小亮點特效
+            for (let k = 0; k < 6; k++) {
+              spawnParticle(4.15, 4.9, 26, 'sparkle', '#F4C44E');
+            }
+            addLog(`桌 ${c.tableId} 結帳離場 +$${paid}`, 'good');
+            c.state = 'leaving';
+          }
+        } else if (c.state === 'leaving') {
+          if (moveTowards(c, POS.doorSpawn.x, POS.doorSpawn.y + 0.8, custSpeed, scaledDt)) {
+            SIM.customers.splice(i, 1);
+          }
+        }
+      }
+
+      // 8. 更新浮動文字與微動態粒子
+      for (let i = SIM.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = SIM.floatingTexts[i];
+        ft.life -= scaledDt;
+        if (ft.life <= 0) SIM.floatingTexts.splice(i, 1);
+      }
+
+      // 出餐口剛出爐料理飄出柔和熱氣
+      if (SIM.counterDishes.length > 0 && Math.random() < scaledDt * 2.5) {
+        const idx = Math.floor(Math.random() * SIM.counterDishes.length);
+        spawnParticle(4.12, 1.35 + idx * 0.62, 26, 'steam', 'rgba(255,255,255,0.75)');
+      }
+
+      for (let i = SIM.particles.length - 1; i >= 0; i--) {
+        const pt = SIM.particles[i];
+        pt.life -= scaledDt;
+        pt.x += pt.vx * scaledDt;
+        pt.y += pt.vy * scaledDt;
+        pt.z += pt.vz * scaledDt;
+        if (pt.type === 'steam') pt.size += scaledDt * 2.2;
+        if (pt.life <= 0) SIM.particles.splice(i, 1);
+      }
+
+      updateHUD();
+
+      // 9. 檢查 75 秒打烊
+      if (SIM.elapsed >= DAY_DURATION) {
+        finishDay();
+      }
+    }
+
+    function assignNextQueuedCustomer() {
+      if (SIM.queueCustomerIds.length === 0) return;
+      const freeTbl = SIM.tables.find(t => t.state === 'empty');
+      if (!freeTbl) return;
+      const cid = SIM.queueCustomerIds.shift();
+      const c = SIM.customers.find(x => x.id === cid && x.state === 'queued');
+      if (c) {
+        freeTbl.state = 'reserved';
+        freeTbl.customerId = c.id;
+        c.tableId = freeTbl.id;
+        c.state = 'to_table';
+      }
+    }
+
+    /* ==========================================================================
+       9. 2.5D 等角投影 Canvas 繪圖引擎（溫馨日系 Q 版插畫精繪版）
+       ========================================================================== */
+    function getIsoMetrics() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const tileW = Math.min(w / 11.2, (h - 70) / 5.9);
+      const tileH = tileW * 0.5;
+      const originX = w * 0.5;
+      const originY = 74 + (h - 74 - tileH * 10) * 0.42;
+      return { tileW, tileH, originX, originY };
+    }
+
+    function isoToScreen(gx, gy, m) {
+      return {
+        x: m.originX + (gx - gy) * (m.tileW / 2),
+        y: m.originY + (gx + gy) * (m.tileH / 2)
+      };
+    }
+
+    function drawIsoTile(gx, gy, fill, stroke, m, isWood = false) {
+      const p0 = isoToScreen(gx, gy, m);
+      const p1 = isoToScreen(gx + 1, gy, m);
+      const p2 = isoToScreen(gx + 1, gy + 1, m);
+      const p3 = isoToScreen(gx, gy + 1, m);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+      }
+      // 蜂蜜淺木紋細線
+      if (isWood) {
+        ctx.strokeStyle = 'rgba(176, 134, 92, 0.25)';
+        ctx.lineWidth = 0.8;
+        const m0 = isoToScreen(gx + 0.35, gy, m);
+        const m1 = isoToScreen(gx + 0.35, gy + 1, m);
+        const m2 = isoToScreen(gx + 0.72, gy, m);
+        const m3 = isoToScreen(gx + 0.72, gy + 1, m);
+        ctx.beginPath();
+        ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y);
+        ctx.moveTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y);
+        ctx.stroke();
+      }
+    }
+
+    function drawIsoBox(gx, gy, w, d, hPx, topCol, leftCol, rightCol, m, withOutline = true) {
+      const p0 = isoToScreen(gx, gy, m);
+      const p1 = isoToScreen(gx + w, gy, m);
+      const p2 = isoToScreen(gx + w, gy + d, m);
+      const p3 = isoToScreen(gx, gy + d, m);
+
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Left face
+      ctx.beginPath();
+      ctx.moveTo(p3.x, p3.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p2.x, p2.y - hPx);
+      ctx.lineTo(p3.x, p3.y - hPx);
+      ctx.closePath();
+      ctx.fillStyle = leftCol;
+      ctx.fill();
+      if (withOutline) { ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.4; ctx.stroke(); }
+
+      // Right face
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p2.x, p2.y - hPx);
+      ctx.lineTo(p1.x, p1.y - hPx);
+      ctx.closePath();
+      ctx.fillStyle = rightCol;
+      ctx.fill();
+      if (withOutline) { ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.4; ctx.stroke(); }
+
+      // Top face
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - hPx);
+      ctx.lineTo(p1.x, p1.y - hPx);
+      ctx.lineTo(p2.x, p2.y - hPx);
+      ctx.lineTo(p3.x, p3.y - hPx);
+      ctx.closePath();
+      ctx.fillStyle = topCol;
+      ctx.fill();
+      if (withOutline) { ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+
+    function drawShadowEllipse(x, y, rx, ry) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = SHADOW_COLOR;
+      ctx.fill();
+    }
+
+    function drawPlantPot(x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      drawShadowEllipse(0, 2, 9, 4.5);
+      // 陶土小花盆
+      ctx.beginPath();
+      ctx.moveTo(-6, -7); ctx.lineTo(6, -7);
+      ctx.lineTo(4.5, 2); ctx.lineTo(-4.5, 2);
+      ctx.closePath();
+      ctx.fillStyle = '#D28B68';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // 鼠尾草綠葉片
+      const leaves = [
+        { cx: -5, cy: -11, r: 5, col: '#5C8D69' },
+        { cx: 5, cy: -11, r: 5, col: '#5C8D69' },
+        { cx: 0, cy: -15, r: 6, col: '#6B9E78' }
+      ];
+      leaves.forEach(lf => {
+        ctx.beginPath();
+        ctx.arc(lf.cx, lf.cy, lf.r, 0, Math.PI * 2);
+        ctx.fillStyle = lf.col;
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawDish(x, y, isEcoWood = false, isDirty = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.lineJoin = 'round';
+      if (isDirty) {
+        // 疊起的待收空盤
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8.5, 4.6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#DCE3E8';
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(0, -2.2, 6.8, 3.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#EFF3F6';
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // 具象料理：暖黃蛋包飯 或 溫潤木碗綠葉餐盤
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 9.5, 5.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = isEcoWood ? '#C89B6E' : '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        // 主食（暖黃蛋包飯 / 健康飯糰）
+        ctx.beginPath();
+        ctx.ellipse(-1, -1.6, 5.8, 3.2, -0.1, 0, Math.PI * 2);
+        ctx.fillStyle = '#F6C65B';
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR;
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // 番茄醬波浪與鮮綠配菜
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -2.2); ctx.quadraticCurveTo(-1, -3.5, 1.5, -1.8);
+        ctx.strokeStyle = '#D95D52';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(4.2, -1.8, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#6B9E78';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawTableAndChair(t, m) {
+      const tp = isoToScreen(t.x, t.y, m);
+      const legH = m.tileH * 0.62;
+      const topH = legH + 5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // 1. 桌子接地陰影
+      drawShadowEllipse(tp.x, tp.y + 4, m.tileW * 0.56, m.tileH * 0.52);
+
+      // 2. 四支圓潤木桌腳
+      const legOffsets = [
+        { gx: t.x - 0.42, gy: t.y - 0.36 },
+        { gx: t.x + 0.42, gy: t.y - 0.36 },
+        { gx: t.x - 0.42, gy: t.y + 0.36 },
+        { gx: t.x + 0.42, gy: t.y + 0.36 }
+      ];
+      legOffsets.forEach(lo => {
+        const lp = isoToScreen(lo.gx, lo.gy, m);
+        ctx.beginPath();
+        ctx.moveTo(lp.x, lp.y);
+        ctx.lineTo(lp.x, lp.y - legH);
+        ctx.strokeStyle = INK_COLOR;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = '#B8895B';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+      });
+
+      // 3. 雙色木紋桌面（薄板立體）
+      const p0 = isoToScreen(t.x - 0.52, t.y - 0.46, m);
+      const p1 = isoToScreen(t.x + 0.52, t.y - 0.46, m);
+      const p2 = isoToScreen(t.x + 0.52, t.y + 0.46, m);
+      const p3 = isoToScreen(t.x - 0.52, t.y + 0.46, m);
+
+      // 桌面側邊厚度
+      ctx.beginPath();
+      ctx.moveTo(p3.x, p3.y - legH); ctx.lineTo(p2.x, p2.y - legH);
+      ctx.lineTo(p2.x, p2.y - topH); ctx.lineTo(p3.x, p3.y - topH);
+      ctx.closePath();
+      ctx.fillStyle = '#C99B6B';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y - legH); ctx.lineTo(p2.x, p2.y - legH);
+      ctx.lineTo(p2.x, p2.y - topH); ctx.lineTo(p1.x, p1.y - topH);
+      ctx.closePath();
+      ctx.fillStyle = '#B48456';
+      ctx.fill();
+      ctx.stroke();
+
+      // 桌面頂面
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - topH); ctx.lineTo(p1.x, p1.y - topH);
+      ctx.lineTo(p2.x, p2.y - topH); ctx.lineTo(p3.x, p3.y - topH);
+      ctx.closePath();
+      ctx.fillStyle = '#E6C399';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // 桌面白色弧形高光與細木紋
+      ctx.beginPath();
+      ctx.moveTo(p0.x + 6, p0.y - topH + 3);
+      ctx.quadraticCurveTo(tp.x - 4, tp.y - topH - 5, p1.x - 8, p1.y - topH + 2);
+      ctx.strokeStyle = 'rgba(255, 252, 245, 0.72)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      const yTop = tp.y - topH;
+
+      // 4. 迷你桌巾與小花瓶（空桌或點餐等待時更顯溫馨）
+      ctx.beginPath();
+      ctx.ellipse(tp.x, yTop, 12, 6.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF8EE';
+      ctx.fill();
+      ctx.strokeStyle = '#D8C3AA';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (t.state === 'empty' || t.state === 'reserved' || t.state === 'waiting_to_order') {
+        // 迷你小花瓶
+        ctx.fillStyle = '#BDCDD6';
+        ctx.beginPath();
+        ctx.roundRect(tp.x - 2.5, yTop - 7, 5, 6.5, 2);
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(tp.x, yTop - 9, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#F2B84B';
+        ctx.fill();
+      } else if (t.state === 'eating') {
+        drawDish(tp.x, yTop - 1, G.upgrades.eco, false);
+      } else if (t.state === 'dirty') {
+        drawDish(tp.x, yTop - 1, G.upgrades.eco, true);
+      }
+
+      // 5. 桌邊 QR 掃碼木質迷你立牌
+      if (G.upgrades.qr) {
+        ctx.fillStyle = '#C99B6B';
+        ctx.beginPath();
+        ctx.roundRect(tp.x + 11, yTop - 11, 8, 10, 2);
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(tp.x + 12.5, yTop - 9.5, 5, 5);
+        ctx.fillStyle = INK_COLOR;
+        ctx.fillRect(tp.x + 13.5, yTop - 8.5, 1.5, 1.5);
+        ctx.fillRect(tp.x + 15.5, yTop - 6.5, 1.5, 1.5);
+      }
+
+      // 6. 循環餐具與廚餘機：桌邊療癒小盆栽
+      if (G.upgrades.eco) {
+        drawPlantPot(tp.x - 16, yTop + 1, 0.55);
+      }
+
+      // 7. 帶弧形靠背的小木椅（位於座位處）
+      const cp = isoToScreen(t.seatX, t.seatY + 0.12, m);
+      drawShadowEllipse(cp.x, cp.y + 2, 10, 5);
+      // 椅腳
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cp.x - 6, cp.y + 1); ctx.lineTo(cp.x - 6, cp.y - 8);
+      ctx.moveTo(cp.x + 6, cp.y + 1); ctx.lineTo(cp.x + 6, cp.y - 8);
+      ctx.stroke();
+      // 椅面
+      ctx.beginPath();
+      ctx.ellipse(cp.x, cp.y - 8, 9, 4.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#DFB68A';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.4; ctx.stroke();
+      // 弧形靠背
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 12, 8.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#C99B6B'; ctx.lineWidth = 2.6; ctx.stroke();
+    }
+
+    function renderCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+      if (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      const m = getIsoMetrics();
+
+      // 1. 繪製 10x10 溫馨日系小食堂地板
+      for (let gx = 0; gx < 10; gx++) {
+        for (let gy = 0; gy < 10; gy++) {
+          let fill = '#EED6B8'; // 蜂蜜淺木紋用餐區地板
+          let stroke = '#DFC29E';
+          let isWood = true;
+          if (gx < 4 && gy < 6) {
+            // 廚房淺米色方格磁磚
+            fill = (gx + gy) % 2 === 0 ? '#F2ECE4' : '#E9E1D6';
+            stroke = '#DDD3C5';
+            isWood = false;
+          } else if (gx < 5 && gy >= 6) {
+            // 門口溫馨地磚
+            fill = '#F5EFE6';
+            stroke = '#E4D9CB';
+            isWood = false;
+          } else if (gx === 4 && gy < 6) {
+            // 吧台基座木板
+            fill = '#DFC6A8';
+            stroke = '#CEB291';
+            isWood = false;
+          }
+          drawIsoTile(gx, gy, fill, stroke, m, isWood);
+        }
+      }
+
+      // 門口小地墊
+      const matP = isoToScreen(1.85, 9.0, m);
+      ctx.beginPath();
+      ctx.ellipse(matP.x, matP.y, m.tileW * 0.42, m.tileH * 0.36, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#BDCDD6';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 2. 繪製奶油白牆面與溫馨木質腰板、小窗戶
+      const wallH = m.tileH * 2.15;
+      const wL0 = isoToScreen(0, 0, m), wL1 = isoToScreen(0, 10, m);
+      ctx.beginPath();
+      ctx.moveTo(wL0.x, wL0.y); ctx.lineTo(wL1.x, wL1.y);
+      ctx.lineTo(wL1.x, wL1.y - wallH); ctx.lineTo(wL0.x, wL0.y - wallH);
+      ctx.closePath();
+      ctx.fillStyle = '#F7EFE2';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // 左牆木質踢腳板
+      ctx.beginPath();
+      ctx.moveTo(wL0.x, wL0.y); ctx.lineTo(wL1.x, wL1.y);
+      ctx.lineTo(wL1.x, wL1.y - wallH * 0.25); ctx.lineTo(wL0.x, wL0.y - wallH * 0.25);
+      ctx.closePath();
+      ctx.fillStyle = '#D7B48E';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // 右上牆（奶油白 #FFF8EE）
+      const wR0 = isoToScreen(0, 0, m), wR1 = isoToScreen(10, 0, m);
+      ctx.beginPath();
+      ctx.moveTo(wR0.x, wR0.y); ctx.lineTo(wR1.x, wR1.y);
+      ctx.lineTo(wR1.x, wR1.y - wallH); ctx.lineTo(wR0.x, wR0.y - wallH);
+      ctx.closePath();
+      ctx.fillStyle = '#FFF8EE';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // 右牆木質踢腳板
+      ctx.beginPath();
+      ctx.moveTo(wR0.x, wR0.y); ctx.lineTo(wR1.x, wR1.y);
+      ctx.lineTo(wR1.x, wR1.y - wallH * 0.25); ctx.lineTo(wR0.x, wR0.y - wallH * 0.25);
+      ctx.closePath();
+      ctx.fillStyle = '#E0BE99';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // 右牆溫馨日系木格窗 (gx = 6..8.2)
+      const win0 = isoToScreen(6.1, 0, m), win1 = isoToScreen(8.3, 0, m);
+      const winB = wallH * 0.36, winT = wallH * 0.84;
+      ctx.beginPath();
+      ctx.moveTo(win0.x, win0.y - winB); ctx.lineTo(win1.x, win1.y - winB);
+      ctx.lineTo(win1.x, win1.y - winT); ctx.lineTo(win0.x, win0.y - winT);
+      ctx.closePath();
+      ctx.fillStyle = '#D8ECF5';
+      ctx.fill();
+      ctx.strokeStyle = '#9C734B'; ctx.lineWidth = 3; ctx.stroke();
+      // 窗格十字
+      const winMidX = (win0.x + win1.x) / 2, winMidY = (win0.y + win1.y) / 2;
+      ctx.beginPath();
+      ctx.moveTo(winMidX, winMidY - winB); ctx.lineTo(winMidX, winMidY - winT);
+      ctx.moveTo(win0.x, win0.y - (winB + winT) / 2); ctx.lineTo(win1.x, win1.y - (winB + winT) / 2);
+      ctx.strokeStyle = '#9C734B'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      // ESG >= 75：門口發光「🌿 綠色認證」綠色花環標牌
+      if (G.esg >= 75) {
+        const gP = isoToScreen(0.25, 6.8, m);
+        const gy = gP.y - wallH * 0.65;
+        ctx.save();
+        ctx.shadowColor = 'rgba(61, 139, 110, 0.55)';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#EAF5F0';
+        ctx.beginPath();
+        ctx.roundRect(gP.x - 36, gy - 12, 72, 24, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#3D8B6E';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#2A6B52';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌿 綠色認證', gP.x, gy + 3.5);
+      }
+
+      // 3. 蒐集所有 2.5D 立體物件進行 Painter's Algorithm 深度排序
+      const drawables = [];
+
+      // 室內角落鼠尾草綠植栽
+      drawables.push({
+        depth: 9.2 + 0.7,
+        draw: () => {
+          const p = isoToScreen(9.2, 0.7, m);
+          drawPlantPot(p.x, p.y, 1.15);
+        }
+      });
+
+      // 圓角奶油色復古冰箱（帶彩色磁鐵、高光與即時庫存條）
+      drawables.push({
+        depth: POS.fridge.x + POS.fridge.y,
+        draw: () => {
+          const fp = isoToScreen(0.6, 1.5, m);
+          drawShadowEllipse(fp.x, fp.y + 4, 22, 11);
+          drawIsoBox(0.2, 1.05, 0.78, 0.88, m.tileH * 1.65, '#FFFDF7', '#F2E7D5', '#E2D4BE', m);
+          // 冷凍/冷藏分隔線與門把
+          const doorMid = isoToScreen(0.98, 1.48, m);
+          ctx.beginPath();
+          ctx.moveTo(doorMid.x - 10, doorMid.y - m.tileH * 1.05);
+          ctx.lineTo(doorMid.x + 2, doorMid.y - m.tileH * 1.18);
+          ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.4; ctx.stroke();
+          // 彩色小磁鐵
+          const magColors = ['#E07A5F', '#6B9E78', '#5C768D'];
+          magColors.forEach((mc, idx) => {
+            ctx.beginPath();
+            ctx.arc(doorMid.x - 6 + idx * 4.5, doorMid.y - m.tileH * 1.32 + idx * 1.5, 2, 0, Math.PI * 2);
+            ctx.fillStyle = mc; ctx.fill();
+          });
+          // 頂部弧形高光
+          ctx.beginPath();
+          ctx.moveTo(fp.x - 8, fp.y - m.tileH * 1.65);
+          ctx.quadraticCurveTo(fp.x, fp.y - m.tileH * 1.78, fp.x + 8, fp.y - m.tileH * 1.66);
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+
+          // 即時庫存條
+          const ratio = (SIM.stockRemaining || 0) / Math.max(1, SIM.stockInitial || 1);
+          ctx.fillStyle = INK_COLOR;
+          ctx.beginPath();
+          ctx.roundRect(fp.x - 19, fp.y - m.tileH * 2.1, 38, 8, 4);
+          ctx.fill();
+          ctx.fillStyle = ratio === 0 ? '#C85A53' : (ratio < 0.2 ? '#D9822B' : '#6B9E78');
+          ctx.beginPath();
+          ctx.roundRect(fp.x - 17.5, fp.y - m.tileH * 2.1 + 1.5, Math.max(0, 35 * ratio), 5, 2.5);
+          ctx.fill();
+        }
+      });
+
+      // 料理灶台 (1~3 座；感應爐為霧藍發光面板)
+      for (let i = 0; i < G.chefs; i++) {
+        const st = POS.stoves[i];
+        drawables.push({
+          depth: st.x + st.y,
+          draw: () => {
+            const topCol = G.upgrades.induction ? '#3A5368' : '#E8DED1';
+            drawIsoBox(st.x - 0.36, st.y - 0.22, 0.82, 0.68, m.tileH * 0.82, topCol, '#D8C7B2', '#C5B199', m);
+            const sp = isoToScreen(st.x + 0.05, st.y + 0.12, m);
+            const yTop = sp.y - m.tileH * 0.82;
+            if (G.upgrades.induction) {
+              // 霧藍發光感應環
+              ctx.save();
+              ctx.shadowColor = '#5CC8FF';
+              ctx.shadowBlur = 8;
+              ctx.beginPath();
+              ctx.ellipse(sp.x, yTop, m.tileW * 0.14, m.tileH * 0.14, 0, 0, Math.PI * 2);
+              ctx.strokeStyle = '#7FD8FF';
+              ctx.lineWidth = 2.4;
+              ctx.stroke();
+              ctx.restore();
+            } else {
+              // 溫馨傳統灶火與鍋具
+              ctx.beginPath();
+              ctx.ellipse(sp.x, yTop, m.tileW * 0.13, m.tileH * 0.13, 0, 0, Math.PI * 2);
+              ctx.fillStyle = '#524741';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(sp.x, yTop, m.tileW * 0.06, 0, Math.PI * 2);
+              ctx.fillStyle = '#E88B3A';
+              ctx.fill();
+            }
+          }
+        });
+      }
+
+      // 廚房廚餘桶 & 循環廚餘機
+      drawables.push({
+        depth: POS.trash.x + POS.trash.y,
+        draw: () => {
+          drawIsoBox(0.3, 3.8, 0.56, 0.56, m.tileH * 0.7, '#B5BEC4', '#98A4AC', '#7E8B94', m);
+        }
+      });
+      if (G.upgrades.eco) {
+        drawables.push({
+          depth: POS.composter.x + POS.composter.y,
+          draw: () => {
+            drawIsoBox(0.28, 4.78, 0.68, 0.68, m.tileH * 1.0, '#8EC09B', '#6B9E78', '#52805F', m);
+            const ep = isoToScreen(0.62, 5.12, m);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('♻️', ep.x, ep.y - m.tileH * 1.05);
+          }
+        });
+      }
+
+      // 門口日系 A 字木黑板（顯示當日定價 $XXX）
+      drawables.push({
+        depth: 0.7 + 8.3,
+        draw: () => {
+          const bp = isoToScreen(0.7, 8.3, m);
+          drawShadowEllipse(bp.x, bp.y + 3, 14, 6);
+          // 木質 A 字支架
+          ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(bp.x - 10, bp.y + 2); ctx.lineTo(bp.x - 8, bp.y - 26);
+          ctx.moveTo(bp.x + 10, bp.y + 2); ctx.lineTo(bp.x + 8, bp.y - 26);
+          ctx.stroke();
+          ctx.strokeStyle = '#C99B6B'; ctx.lineWidth = 2;
+          ctx.stroke();
+          // 黑板面
+          ctx.fillStyle = '#38464F';
+          ctx.beginPath();
+          ctx.roundRect(bp.x - 16, bp.y - 28, 32, 21, 4);
+          ctx.fill();
+          ctx.strokeStyle = '#C99B6B'; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1; ctx.stroke();
+          // 粉筆價格
+          ctx.fillStyle = '#FFF8EE';
+          ctx.font = 'bold 9.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`$${getEffectivePrice()}`, bp.x, bp.y - 14.5);
+        }
+      });
+
+      // 中央木質出餐口吧台（最多實體堆疊 4 份具象料理）
+      drawables.push({
+        depth: 4.0 + 2.4,
+        draw: () => {
+          drawIsoBox(3.85, 1.0, 0.58, 2.9, m.tileH * 0.88, '#F2D8B8', '#D1A679', '#B98C5E', m);
+          const count = SIM.counterDishes ? SIM.counterDishes.length : 0;
+          for (let i = 0; i < count; i++) {
+            const dp = isoToScreen(4.14, 1.35 + i * 0.62, m);
+            drawDish(dp.x, dp.y - m.tileH * 0.9, G.upgrades.eco, false);
+          }
+        }
+      });
+
+      // 中央復古收銀機櫃檯
+      drawables.push({
+        depth: 4.0 + 4.9,
+        draw: () => {
+          drawIsoBox(3.85, 4.3, 0.62, 1.25, m.tileH * 0.92, '#EED3B3', '#5C768D', '#476075', m);
+          const rp = isoToScreen(4.16, 4.9, m);
+          const ry = rp.y - m.tileH * 0.94;
+          // 復古收銀機機身
+          ctx.fillStyle = '#D9B88F';
+          ctx.beginPath();
+          ctx.roundRect(rp.x - 9, ry - 12, 18, 12, 3);
+          ctx.fill();
+          ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.4; ctx.stroke();
+          // 綠色小螢幕
+          ctx.fillStyle = '#3D8B6E';
+          ctx.fillRect(rp.x - 6, ry - 10, 12, 5);
+          // 迷你鍵盤圓點
+          ctx.fillStyle = '#FFF8EE';
+          ctx.fillRect(rp.x - 6, ry - 3.5, 3, 2);
+          ctx.fillRect(rp.x - 1.5, ry - 3.5, 3, 2);
+          ctx.fillRect(rp.x + 3, ry - 3.5, 3, 2);
+        }
+      });
+
+      // 6 張溫馨木質餐桌與小木椅
+      const tables = SIM.tables || POS.tables.map(t => ({ ...t, state: 'empty' }));
+      tables.forEach(t => {
+        drawables.push({
+          depth: t.x + t.y,
+          draw: () => drawTableAndChair(t, m)
+        });
+      });
+
+      // 內場廚師
+      (SIM.chefs || []).forEach(ch => {
+        drawables.push({
+          depth: ch.x + ch.y,
+          draw: () => drawCharacter(ch, 'chef', m)
+        });
+      });
+
+      // 外場服務生
+      (SIM.waiters || []).forEach(w => {
+        drawables.push({
+          depth: w.x + w.y,
+          draw: () => drawCharacter(w, 'waiter', m)
+        });
+      });
+
+      // 上門顧客
+      (SIM.customers || []).forEach(c => {
+        drawables.push({
+          depth: c.x + c.y,
+          draw: () => drawCharacter(c, 'customer', m)
+        });
+      });
+
+      // 依深度排序繪製
+      drawables.sort((a, b) => a.depth - b.depth);
+      drawables.forEach(d => d.draw());
+
+      // 4. 繪製氛圍微動態粒子（白煙、愛心、星星、結帳亮點）
+      drawParticles(m);
+
+      // 5. 頂層覆蓋：烹飪進度條、耐心條、氣泡與浮動文字
+      (SIM.chefs || []).forEach(ch => {
+        const p = isoToScreen(ch.x, ch.y, m);
+        if (ch.state === 'cooking') {
+          const pct = Math.min(1, ch.cookTimer / ch.cookDuration);
+          ctx.fillStyle = INK_COLOR;
+          ctx.beginPath(); ctx.roundRect(p.x - 17, p.y - 52, 34, 7, 3.5); ctx.fill();
+          ctx.fillStyle = G.upgrades.induction ? '#5CC8FF' : '#E89B3C';
+          ctx.beginPath(); ctx.roundRect(p.x - 15.5, p.y - 50.5, 31 * pct, 4, 2); ctx.fill();
+        }
+        if (ch.bubble) drawBubble(p.x, p.y - 56, ch.bubble);
+        if (G.dayStaffFatigue) drawBubble(p.x + 15, p.y - 42, '💧');
+      });
+
+      (SIM.waiters || []).forEach(w => {
+        if (G.dayStaffFatigue) {
+          const p = isoToScreen(w.x, w.y, m);
+          drawBubble(p.x + 14, p.y - 42, '💧');
+        }
+      });
+
+      (SIM.customers || []).forEach(c => {
+        const p = isoToScreen(c.x, c.y, m);
+        if (c.state === 'waiting_to_order' || c.state === 'waiting_for_food' || c.state === 'queued') {
+          const ratio = Math.max(0, c.patience / c.maxPatience);
+          ctx.fillStyle = INK_COLOR;
+          ctx.beginPath(); ctx.roundRect(p.x - 16, p.y - 48, 32, 6, 3); ctx.fill();
+          ctx.fillStyle = ratio > 0.5 ? '#6B9E78' : (ratio > 0.25 ? '#E69A3A' : '#D95D52');
+          ctx.beginPath(); ctx.roundRect(p.x - 14.5, p.y - 46.5, 29 * ratio, 3, 1.5); ctx.fill();
+          if (c.state === 'waiting_to_order' && !c.bubble) {
+            drawBubble(p.x, p.y - 52, '🙋 點餐');
+          }
+        }
+        if (c.bubble) drawBubble(p.x, p.y - 54, c.bubble);
+      });
+
+      (SIM.floatingTexts || []).forEach(ft => {
+        const p = isoToScreen(ft.x, ft.y, m);
+        const progress = 1 - ft.life / ft.maxLife;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - progress);
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(74, 59, 50, 0.32)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 1.5;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeText(ft.text, p.x, p.y - 34 - progress * 28);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, p.x, p.y - 34 - progress * 28);
+        ctx.restore();
+      });
+    }
+
+    function drawParticles(m) {
+      (SIM.particles || []).forEach(pt => {
+        const p = isoToScreen(pt.x, pt.y, m);
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        const py = p.y - pt.z;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (pt.type === 'steam') {
+          ctx.beginPath();
+          ctx.arc(p.x, py, pt.size, 0, Math.PI * 2);
+          ctx.fillStyle = pt.color;
+          ctx.fill();
+        } else if (pt.type === 'heart') {
+          ctx.translate(p.x, py);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.moveTo(0, 2);
+          ctx.bezierCurveTo(-5, -3, -6, -7, -2.5, -7);
+          ctx.bezierCurveTo(-0.8, -7, 0, -5.2, 0, -4.5);
+          ctx.bezierCurveTo(0, -5.2, 0.8, -7, 2.5, -7);
+          ctx.bezierCurveTo(6, -7, 5, -3, 0, 2);
+          ctx.fill();
+        } else if (pt.type === 'star' || pt.type === 'sparkle') {
+          ctx.translate(p.x, py);
+          ctx.fillStyle = pt.color;
+          const r = pt.size;
+          ctx.beginPath();
+          ctx.moveTo(0, -r); ctx.lineTo(r * 0.32, -r * 0.32);
+          ctx.lineTo(r, 0); ctx.lineTo(r * 0.32, r * 0.32);
+          ctx.lineTo(0, r); ctx.lineTo(-r * 0.32, r * 0.32);
+          ctx.lineTo(-r, 0); ctx.lineTo(-r * 0.32, -r * 0.32);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+    }
+
+    // 1.8 頭身 Q 版精繪角色（含左右擺腿彈跳、五官表情切換、服裝與托盤細節）
+    function drawCharacter(ent, role, m) {
+      const p = isoToScreen(ent.x, ent.y, m);
+      const phase = ent.walkPhase || 0;
+      const isMoving = ent.state !== 'idle' && ent.state !== 'eating' && ent.state !== 'waiting_to_order' && ent.state !== 'waiting_for_food' && ent.state !== 'queued';
+      const bounce = isMoving ? Math.abs(Math.sin(phase)) * 3.8 : 0;
+      const legSwing = isMoving ? Math.sin(phase) * 3.2 : 0;
+      const y = p.y - bounce;
+
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // 1. 暖棕接地橢圓陰影
+      drawShadowEllipse(p.x, p.y + 2, 10.5, 5);
+
+      // 2. 走路左右擺動小短腿
+      ctx.strokeStyle = INK_COLOR;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(p.x - 3.5, y - 5); ctx.lineTo(p.x - 3.5 - legSwing * 0.5, y + 1 + Math.max(0, legSwing * 0.4));
+      ctx.moveTo(p.x + 3.5, y - 5); ctx.lineTo(p.x + 3.5 + legSwing * 0.5, y + 1 + Math.max(0, -legSwing * 0.4));
+      ctx.stroke();
+
+      // 3. 身體與專屬日系穿搭
+      if (role === 'chef') {
+        // 白色雙排扣廚師服 + 暖棕圍裙
+        ctx.beginPath();
+        ctx.roundRect(p.x - 8.5, y - 21, 17, 17, 6);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // 暖棕圍裙與小領巾
+        ctx.fillStyle = '#D9B896';
+        ctx.beginPath();
+        ctx.roundRect(p.x - 7, y - 12, 14, 8, 3);
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.2; ctx.stroke();
+
+        ctx.fillStyle = '#C86D51';
+        ctx.beginPath();
+        ctx.moveTo(p.x - 4, y - 20); ctx.lineTo(p.x + 4, y - 20); ctx.lineTo(p.x, y - 15.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 雙排扣點
+        ctx.fillStyle = INK_COLOR;
+        ctx.fillRect(p.x - 3, y - 16, 1.5, 1.5);
+        ctx.fillRect(p.x + 1.5, y - 16, 1.5, 1.5);
+
+        // 烹飪時雙手上下翻炒動作
+        const stir = ent.state === 'cooking' ? Math.sin(phase) * 3 : 0;
+        ctx.fillStyle = '#FCE1C8';
+        ctx.beginPath();
+        ctx.arc(p.x - 9.5, y - 13 + stir, 2.8, 0, Math.PI * 2);
+        ctx.arc(p.x + 9.5, y - 13 - stir, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.3; ctx.stroke();
+
+      } else if (role === 'waiter') {
+        // 白襯衫 + 莫蘭迪藍小背心 + 磚紅小領結
+        ctx.beginPath();
+        ctx.roundRect(p.x - 8, y - 21, 16, 17, 6);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // 莫蘭迪藍小背心
+        ctx.fillStyle = '#5C768D';
+        ctx.beginPath();
+        ctx.roundRect(p.x - 7.5, y - 18.5, 15, 12.5, 4);
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.3; ctx.stroke();
+
+        // V 領白襯衫露出 + 磚紅小領結
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(p.x - 3.5, y - 19); ctx.lineTo(p.x + 3.5, y - 19); ctx.lineTo(p.x, y - 14);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#C85A53';
+        ctx.beginPath();
+        ctx.moveTo(p.x - 3.5, y - 19.5); ctx.lineTo(p.x + 3.5, y - 17);
+        ctx.lineTo(p.x + 3.5, y - 19.5); ctx.lineTo(p.x - 3.5, y - 17);
+        ctx.closePath(); ctx.fill();
+
+        // 雙手平舉木質圓托盤
+        ctx.fillStyle = '#C99B6B';
+        ctx.beginPath();
+        ctx.ellipse(p.x + 11, y - 16, 8.5, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.3; ctx.stroke();
+
+        if (ent.carrying === 'food') {
+          drawDish(p.x + 11, y - 18.5, G.upgrades.eco, false);
+        } else if (ent.carrying === 'dirty') {
+          drawDish(p.x + 11, y - 18, G.upgrades.eco, true);
+        }
+      } else {
+        // 5 種日系日常顧客穿搭
+        const st = ent.style || CUSTOMER_STYLES[0];
+        ctx.beginPath();
+        ctx.roundRect(p.x - 8, y - 20.5, 16, 16.5, 6);
+        ctx.fillStyle = st.main;
+        ctx.fill();
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+        if (st.type === 'overall') {
+          // 背帶裙內搭白上衣與兩條背帶
+          ctx.fillStyle = st.sub;
+          ctx.fillRect(p.x - 5.5, y - 19.5, 11, 5.5);
+          ctx.fillStyle = st.main;
+          ctx.fillRect(p.x - 4.5, y - 19.5, 2.2, 6);
+          ctx.fillRect(p.x + 2.3, y - 19.5, 2.2, 6);
+        } else if (st.type === 'cardigan' || st.type === 'trench') {
+          // 開襟衫 / 卡其外套中線內搭
+          ctx.fillStyle = st.sub;
+          ctx.fillRect(p.x - 2.5, y - 19.5, 5, 14);
+          ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x - 2.5, y - 19.5); ctx.lineTo(p.x - 2.5, y - 5.5);
+          ctx.moveTo(p.x + 2.5, y - 19.5); ctx.lineTo(p.x + 2.5, y - 5.5);
+          ctx.stroke();
+        } else {
+          // 針織毛衣圓領點綴
+          ctx.beginPath();
+          ctx.arc(p.x, y - 19, 3.8, 0, Math.PI);
+          ctx.strokeStyle = st.sub; ctx.lineWidth = 2; ctx.stroke();
+        }
+      }
+
+      // 4. Q 版圓潤頭部（1.8 頭身比例）
+      const headY = y - 29.5;
+      const isAngry = role === 'customer' && (ent.bubble.includes('💢') || ((ent.state === 'waiting_to_order' || ent.state === 'waiting_for_food' || ent.state === 'queued') && ent.patience / ent.maxPatience < 0.28));
+      const isWorried = role === 'customer' && !isAngry && (ent.state === 'waiting_to_order' || ent.state === 'waiting_for_food' || ent.state === 'queued') && ent.patience / ent.maxPatience < 0.55;
+      const isHappyEat = role === 'customer' && ent.state === 'eating';
+
+      ctx.beginPath();
+      ctx.arc(p.x, headY, 9.2, 0, Math.PI * 2);
+      ctx.fillStyle = isAngry ? '#F7B7A8' : '#FCE1C8';
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // 5. 髮型與頭飾
+      if (role === 'chef') {
+        // 瀏海
+        ctx.beginPath();
+        ctx.arc(p.x, headY - 2, 9, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.fillStyle = '#5A4032'; ctx.fill();
+        // 蓬鬆三瓣雲朵狀高廚師帽
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(p.x - 7, headY - 15.5, 14, 8, 2.5);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p.x - 5.2, headY - 16.5, 4.6, 0, Math.PI * 2);
+        ctx.arc(p.x + 5.2, headY - 16.5, 4.6, 0, Math.PI * 2);
+        ctx.arc(p.x, headY - 19, 5.5, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // 遮蓋重疊內線並加白色弧形高光
+        ctx.beginPath();
+        ctx.arc(p.x, headY - 17, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x - 1.5, headY - 19.5, 2.8, Math.PI * 1.1, Math.PI * 1.7);
+        ctx.strokeStyle = '#DCE8EF'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      } else if (role === 'waiter') {
+        ctx.fillStyle = '#4A3528';
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.5;
+        if (ent.hairStyle === 'bun') {
+          // 丸子頭
+          ctx.beginPath();
+          ctx.arc(p.x, headY - 10.5, 4.2, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        // 日系俏麗短髮瀏海
+        ctx.beginPath();
+        ctx.arc(p.x, headY - 1.2, 9.5, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.fill(); ctx.stroke();
+      } else {
+        const st = ent.style || CUSTOMER_STYLES[0];
+        ctx.fillStyle = st.hair;
+        ctx.strokeStyle = INK_COLOR; ctx.lineWidth = 1.5;
+        if (st.hairStyle === 'bun') {
+          ctx.beginPath(); ctx.arc(p.x, headY - 10.5, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (st.hairStyle === 'twin') {
+          ctx.beginPath();
+          ctx.arc(p.x - 9.5, headY - 3, 3.4, 0, Math.PI * 2);
+          ctx.arc(p.x + 9.5, headY - 3, 3.4, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, headY - 1.5, 9.5, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill(); ctx.stroke();
+        // 貝雷帽穿搭
+        if (st.type === 'beret') {
+          ctx.beginPath();
+          ctx.ellipse(p.x + 1, headY - 8.5, 8.8, 4.2, -0.15, 0, Math.PI * 2);
+          ctx.fillStyle = st.sub;
+          ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // 6. 可愛五官（豆豆眼、淡橘紅腮紅、狀態即時切換）
+      // 腮紅
+      ctx.fillStyle = isAngry ? 'rgba(217, 93, 82, 0.55)' : 'rgba(240, 145, 130, 0.48)';
+      ctx.beginPath();
+      ctx.ellipse(p.x - 5.2, headY + 2.2, 2.2, 1.3, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x + 5.2, headY + 2.2, 2.2, 1.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = INK_COLOR;
+      ctx.fillStyle = INK_COLOR;
+      if (isHappyEat) {
+        // 用餐閉眼滿足 (^ ^)
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(p.x - 3.4, headY + 0.8, 2, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(p.x + 3.4, headY + 0.8, 2, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        // 開心小嘴
+        ctx.beginPath();
+        ctx.arc(p.x, headY + 3.2, 1.8, 0, Math.PI);
+        ctx.stroke();
+      } else if (isAngry) {
+        // 氣噗噗皺眉
+        ctx.beginPath();
+        ctx.arc(p.x - 3.3, headY + 0.8, 1.3, 0, Math.PI * 2);
+        ctx.arc(p.x + 3.3, headY + 0.8, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 5, headY - 1.5); ctx.lineTo(p.x - 1.5, headY - 0.2);
+        ctx.moveTo(p.x + 5, headY - 1.5); ctx.lineTo(p.x + 1.5, headY - 0.2);
+        ctx.stroke();
+      } else {
+        // 標準小圓點豆豆眼 + 微笑
+        ctx.beginPath();
+        ctx.arc(p.x - 3.3, headY + 0.5, 1.35, 0, Math.PI * 2);
+        ctx.arc(p.x + 3.3, headY + 0.5, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (isWorried) {
+          // 久候冒冷汗小水滴
+          ctx.moveTo(p.x - 1.5, headY + 3.6); ctx.lineTo(p.x + 1.5, headY + 3.6);
+          ctx.stroke();
+          ctx.fillStyle = '#73B9E8';
+          ctx.beginPath();
+          ctx.arc(p.x + 7.5, headY - 2, 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.arc(p.x, headY + 2.8, 1.7, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        }
+      }
+
+      // 廚師烹飪時偶爾冒出專注小汗珠
+      if (role === 'chef' && ent.state === 'cooking' && Math.sin(phase * 0.5) > 0.35) {
+        ctx.fillStyle = '#73B9E8';
+        ctx.beginPath();
+        ctx.arc(p.x + 8, headY - 3, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawBubble(x, y, text) {
+      ctx.font = 'bold 11px sans-serif';
+      const w = ctx.measureText(text).width + 14;
+      ctx.fillStyle = 'rgba(255, 252, 245, 0.96)';
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - 17, w, 19, 8);
+      ctx.fill();
+      ctx.strokeStyle = INK_COLOR;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = INK_COLOR;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x, y - 3.5);
+    }
+
+    /* ==========================================================================
+       10. 每日打烊結算與原生 SVG 7 日趨勢圖
+       ========================================================================== */
+    function finishDay() {
+      G.phase = 'day_end';
+
+      // 在地低碳食材每日固定加分
+      if (G.ingredient === 'eco') {
+        G.esg = Math.min(100, G.esg + 4);
+        G.reputation = Math.min(100, G.reputation + 2);
+      }
+
+      const unsold = SIM.stockRemaining;
+      const wasteCost = unsold * SIM.unitCost;
+      const wasteRate = SIM.stockInitial > 0 ? unsold / SIM.stockInitial : 0;
+
+      // 廚房廚餘桶報廢金額即時視覺回饋
+      if (wasteCost > 0) {
+        spawnFloatText(POS.trash.x + 0.3, POS.trash.y, `報廢 -$${wasteCost.toLocaleString()}`, '#C85A53');
+        addLog(`打烊結算：廚房廚餘桶報廢 ${unsold} 份食材 (-$${wasteCost.toLocaleString()})`, 'bad');
+      }
+
+      // 惜食盲盒 50% 成本回收
+      const salvage = G.daySalvageEnabled ? Math.round(wasteCost * 0.5) : 0;
+      if (salvage > 0) {
+        G.cash += salvage;
+        G.cumulativeProfit += salvage;
+      }
+
+      // 報廢率與 ESG 連動
+      if (!G.daySalvageEnabled && wasteRate > 0.20) {
+        G.esg = Math.max(0, G.esg - 5);
+      } else if (wasteRate <= 0.05 && SIM.daySold > 0) {
+        G.esg = Math.min(100, G.esg + 3);
+      }
+
+      // 第 7 天淨零補助
+      let subsidy = 0;
+      if (G.day === 7 && G.esg >= 75) {
+        subsidy = 4000;
+        G.cash += subsidy;
+        G.cumulativeProfit += subsidy;
+      }
+
+      // 累計全局統計
+      G.totalRevenue += SIM.dayRevenue;
+      G.totalSoldCost += SIM.daySold * SIM.unitCost;
+      G.totalWasteCost += wasteCost;
+      G.totalQty += SIM.stockInitial;
+      G.totalWasteQty += unsold;
+
+      const dayNet = SIM.dayRevenue - SIM.fcPaid - SIM.purchasePaid + salvage + G.dayEventCash + subsidy;
+      G.history.push({ day: G.day, cash: G.cash, profit: G.cumulativeProfit });
+      updateHUD();
+
+      // 填寫打烊報表
+      const info = DAY_INFO[G.day - 1];
+      document.getElementById('deTitle').textContent = `Day ${G.day}（${info.weekday}）打烊損益報表`;
+      document.getElementById('deSubTag').textContent = `實際成交 ${SIM.daySold} 份`;
+      document.getElementById('deRev').textContent = `$${SIM.dayRevenue.toLocaleString()}`;
+      document.getElementById('deFc').textContent = `-$${SIM.fcPaid.toLocaleString()}`;
+      document.getElementById('deVar').textContent = `-$${SIM.purchasePaid.toLocaleString()}`;
+      document.getElementById('deWaste').textContent = `$${wasteCost.toLocaleString()} (${unsold} 份 / ${Math.round(wasteRate * 100)}%)`;
+
+      const salRow = document.getElementById('deSalvageRow');
+      salRow.style.display = salvage > 0 ? 'table-row' : 'none';
+      document.getElementById('deSalvage').textContent = `+$${salvage.toLocaleString()}`;
+
+      const evRow = document.getElementById('deEventRow');
+      evRow.style.display = G.dayEventCash !== 0 ? 'table-row' : 'none';
+      const evCell = document.getElementById('deEvent');
+      evCell.textContent = formatMoney(G.dayEventCash, true);
+      evCell.className = G.dayEventCash >= 0 ? 'pos' : 'neg';
+
+      document.getElementById('deSubsidyRow').style.display = subsidy > 0 ? 'table-row' : 'none';
+
+      const netCell = document.getElementById('deNet');
+      netCell.textContent = formatMoney(dayNet, true);
+      netCell.className = dayNet >= 0 ? 'pos' : 'neg';
+
+      // 動態商管顧問診斷
+      let diag = '';
+      if (SIM.counterJamsToday > 0 || SIM.lostAngry >= 3) {
+        diag = `<strong>顧問診斷（外場/產能瓶頸）：</strong>今日出餐口塞車 ${SIM.counterJamsToday} 次、客人不耐久候氣走 ${SIM.lostAngry} 位。建議明日增聘外場服務生，或直接投資「桌邊 QR 掃碼點餐」釋放人力！`;
+      } else if (wasteRate > 0.20) {
+        diag = `<strong>顧問診斷（庫存過度報廢）：</strong>今日剩餘 ${unsold} 份食材報廢（沉沒成本 $${wasteCost.toLocaleString()}），嚴重侵蝕毛利並扣除 ESG。明日請對齊現場產能保守備貨。`;
+      } else if (SIM.lostSoldOut >= 3) {
+        diag = `<strong>顧問診斷（備貨不足錯失商機）：</strong>有 ${SIM.lostSoldOut} 位上門顧客看到「售完」離開，白白錯失高邊際貢獻營收！明日可適度拉高備貨量。`;
+      } else if (SIM.lostExpensive >= 4) {
+        diag = `<strong>顧問診斷（定價偏高）：</strong>門口有 ${SIM.lostExpensive} 位客人嫌太貴掉頭離開，可評估微調售價或改用低碳食材提升顧客心理基準價。`;
+      } else {
+        diag = `<strong>顧問診斷（營運穩健）：</strong>今日供需平衡良好、現場動線流暢！繼續關注週末人流成長，提早規劃設備升級或人力配置。`;
+      }
+      document.getElementById('deAdvisor').innerHTML = diag;
+
+      renderSvgTrend('deSvgChart');
+
+      const btn = document.getElementById('btnNextDayModal');
+      if (G.cash < 0 || G.reputation <= 0) {
+        btn.textContent = '查看破產覆盤成績單';
+      } else if (G.day >= 7) {
+        btn.textContent = '查看 7 日終局覆盤成績單';
+      } else {
+        btn.textContent = `進入下一天（Day ${G.day + 1}）`;
+      }
+
+      document.getElementById('dayEndModal').classList.add('open');
+    }
+
+    function proceedAfterDayEnd() {
+      document.getElementById('dayEndModal').classList.remove('open');
+      if (checkImmediateBankrupt()) return;
+      if (G.day >= 7) {
+        openFinalModal();
+      } else {
+        beginDayFlow(G.day + 1);
+      }
+    }
+
+    function renderSvgTrend(containerId) {
+      const W = 560, H = 150, pL = 52, pR = 18, pT = 14, pB = 24;
+      const cW = W - pL - pR, cH = H - pT - pB;
+      const vals = G.history.flatMap(h => [h.cash, h.profit]);
+      const minV = Math.min(-4000, ...vals), maxV = Math.max(26000, ...vals);
+      const rng = (maxV - minV) || 1;
+      const xOf = d => pL + (d / 7) * cW;
+      const yOf = v => pT + cH - ((v - minV) / rng) * cH;
+
+      let grid = '';
+      for (let i = 0; i <= 3; i++) {
+        const v = minV + (rng * i) / 3;
+        const y = yOf(v);
+        grid += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#E5ECF0" stroke-width="1"/>`;
+        grid += `<text x="${pL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#5F6F7E">$${Math.round(v / 1000)}k</text>`;
+      }
+      grid += `<line x1="${pL}" y1="${yOf(0)}" x2="${W - pR}" y2="${yOf(0)}" stroke="#BDCDD6" stroke-dasharray="4 3"/>`;
+      for (let d = 0; d <= 7; d++) {
+        grid += `<text x="${xOf(d)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#5F6F7E">${d === 0 ? '期初' : 'D' + d}</text>`;
+      }
+
+      const cashPts = G.history.map(h => `${xOf(h.day)},${yOf(h.cash)}`).join(' ');
+      const profPts = G.history.map(h => `${xOf(h.day)},${yOf(h.profit)}`).join(' ');
+      let dots = '';
+      G.history.forEach(h => {
+        dots += `<circle cx="${xOf(h.day)}" cy="${yOf(h.cash)}" r="3.2" fill="#5C768D" stroke="#fff" stroke-width="1.2"/>`;
+        dots += `<circle cx="${xOf(h.day)}" cy="${yOf(h.profit)}" r="3.2" fill="#3D8B6E" stroke="#fff" stroke-width="1.2"/>`;
+      });
+
+      document.getElementById(containerId).innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block; background:#F9FBFC; border:1px solid #DCE4EA; border-radius:8px;">
+          ${grid}
+          <polyline fill="none" stroke="#5C768D" stroke-width="2.4" points="${cashPts}"/>
+          <polyline fill="none" stroke="#3D8B6E" stroke-width="2.4" points="${profPts}"/>
+          ${dots}
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       11. 終局覆盤成績單 (5 大主題診斷 + 截圖欄位)
+       ========================================================================== */
+    function syncFinalIdentity() {
+      const store = document.getElementById('fnStoreInput').value.trim() || '綠源小館';
+      const student = document.getElementById('fnStudentInput').value.trim() || '店長';
+      document.getElementById('fnHeaderIdentity').textContent = `${store}｜${student}`;
+    }
+
+    function openFinalModal() {
+      G.phase = 'final';
+      syncFinalIdentity();
+
+      const avgMargin = G.totalRevenue > 0
+        ? (((G.totalRevenue - G.totalSoldCost) / G.totalRevenue) * 100).toFixed(1)
+        : '0.0';
+      const wasteRate = G.totalQty > 0
+        ? ((G.totalWasteQty / G.totalQty) * 100).toFixed(1)
+        : '0.0';
+      const wNum = parseFloat(wasteRate), mNum = parseFloat(avgMargin);
+
+      let grade = 'C', title = '血汗微利店', desc = '雖撐過 7 天，但在成本控管、現場動線或永續策略上仍有顯著優化空間。';
+      if (G.bankruptReason) {
+        grade = 'F'; title = '提早破產出局'; desc = G.bankruptReason;
+      } else if (G.cash >= 30000 && G.reputation >= 75 && G.esg >= 75) {
+        grade = 'S'; title = '永續餐飲標竿企業'; desc = '完美兼顧高現金流、零瓶頸營運、卓越口碑與淨零永續，堪稱商管典範！';
+      } else if (G.cash >= 24000 && G.reputation >= 60) {
+        grade = 'A'; title = '精明獲利經營者'; desc = '財務體質強健且成功化解多數營運瓶頸，展現優異的定價與產能調度能力。';
+      } else if (G.cash >= 18000) {
+        grade = 'B'; title = '穩健守成店長'; desc = '守住基本現金流，若能及早投資關鍵設備或更精準備貨，獲利將大幅成長。';
+      }
+
+      const badge = document.getElementById('fnGradeBadge');
+      badge.textContent = grade === 'F' ? '破產' : grade;
+      badge.style.fontSize = grade === 'F' ? '1.15rem' : '1.85rem';
+      badge.className = `grade-badge ${grade}`;
+      document.getElementById('fnRankTitle').textContent = title;
+      document.getElementById('fnRankDesc').textContent = desc;
+
+      document.getElementById('fnStatsGrid').innerHTML = `
+        <div class="p-cell"><div class="p-cell-lbl">最終現金餘額</div><div class="p-cell-val">${formatMoney(G.cash)}</div></div>
+        <div class="p-cell"><div class="p-cell-lbl">7日累計淨利</div><div class="p-cell-val ${G.cumulativeProfit >= 0 ? 'pos' : 'neg'}">${formatMoney(G.cumulativeProfit, true)}</div></div>
+        <div class="p-cell"><div class="p-cell-lbl">平均毛利率 / 報廢率</div><div class="p-cell-val">${avgMargin}% / ${wasteRate}%</div></div>
+        <div class="p-cell"><div class="p-cell-lbl">最終口碑 / ESG</div><div class="p-cell-val">${G.reputation} / ${G.esg}</div></div>
+      `;
+
+      const upgCount = (G.upgrades.induction ? 1 : 0) + (G.upgrades.qr ? 1 : 0) + (G.upgrades.eco ? 1 : 0);
+      const diags = [
+        {
+          name: '1. 固定與變動成本控管（含 OpEx vs. CapEx）',
+          lv: (wNum <= 10 && G.totalCounterJams <= 2) ? 3 : (wNum <= 20 ? 2 : 1),
+          txt: `總報廢損失 $${G.totalWasteCost.toLocaleString()}（報廢率 ${wasteRate}%），共投資 ${upgCount} 項自動化/永續設備，累計出餐塞車 ${G.totalCounterJams} 次。`
+        },
+        {
+          name: '2. 定價策略與毛利率',
+          lv: (mNum >= 56 && G.totalLostExpensive <= 10) ? 3 : (mNum >= 48 ? 2 : 1),
+          txt: `平均餐點毛利率 ${avgMargin}%，門口因嫌貴離開共 ${G.totalLostExpensive} 人，成功檢驗需求價格彈性。`
+        },
+        {
+          name: '3. 現金流與損益兩平點 (BEP)',
+          lv: (!G.bankruptReason && G.cumulativeProfit >= 4000) ? 3 : (!G.bankruptReason ? 2 : 1),
+          txt: G.bankruptReason
+            ? `營運中途發生資金或商譽崩盤，體會「先付進貨款與固定薪資、後收營收」的現金流壓力。`
+            : `全程維持正現金流未曾斷裂，累計創造淨利 ${formatMoney(G.cumulativeProfit, true)}。`
+        },
+        {
+          name: '4. 危機處理與商業倫理',
+          lv: (G.ethicsTotalCount > 0 && G.ethicsGoodCount === G.ethicsTotalCount) ? 3 : (G.ethicsGoodCount >= 1 ? 2 : 1),
+          txt: `在食安、勞動與誠信抉擇中，有 ${G.ethicsGoodCount} / ${G.ethicsTotalCount} 次堅守合規與長期商譽，最終品牌口碑 ${G.reputation} 分。`
+        },
+        {
+          name: '5. 永續減碳經營 (ESG)',
+          lv: G.esg >= 75 ? 3 : (G.esg >= 55 ? 2 : 1),
+          txt: G.esg >= 75
+            ? `永續指數達 ${G.esg} 分，成功點亮門口綠色認證（+10%客流）並獲得 $4,000 政府淨零補助。`
+            : `最終永續指數 ${G.esg} 分（未達 75 分門檻），錯失綠色客流紅利與淨零補助。`
+        }
+      ];
+
+      document.getElementById('fnDiagGrid').innerHTML = diags.map(d => {
+        const cls = d.lv === 3 ? 'high' : (d.lv === 2 ? 'mid' : 'low');
+        const lbl = d.lv === 3 ? '優' : (d.lv === 2 ? '中' : '待加強');
+        return `<div class="diag-card"><div class="diag-top"><span>${d.name}</span><span class="pill ${cls}">${lbl}</span></div><div style="color:var(--text-muted);">${d.txt}</div></div>`;
+      }).join('');
+
+      let q = '回顧這 7 天，當現場出現排隊與出餐塞車時，你認為「增聘員工（OpEx）」與「購買自動化設備（CapEx）」哪一種決策對中小企業更具彈性？為什麼？';
+      if (G.bankruptReason) {
+        q = '許多毛利率超過 60% 的餐廳仍因「現金流斷裂」倒閉。若重來一次，你會如何在資本支出（設備）與營運資金（進貨安全水位）間取得平衡？';
+      } else if (wNum > 18) {
+        q = '你的食材報廢率偏高。在無法完全預測每日來客數的情況下，你會選擇「保守備貨承受缺貨」，還是結合「惜食動態定價」來降低沉沒成本？';
+      } else if (G.esg < 75) {
+        q = '永續轉型（低碳食材、循環餐具）在前期會墊高成本。從這局的數據來看，你認為哪些誘因最能促使中小企業主動投入減碳？';
+      }
+      document.getElementById('fnDiscussionQ').textContent = q;
+
+      document.getElementById('finalModal').classList.add('open');
+    }
+
+    function restartFullGame() {
+      document.getElementById('finalModal').classList.remove('open');
+      G = createInitialGame();
+      SIM = createFreshSim();
+      updateHUD();
+      document.getElementById('welcomeModal').classList.add('open');
+    }
+
+    /* ==========================================================================
+       12. 主動畫迴圈啟動
+       ========================================================================== */
+    function gameLoop(ts) {
+      if (!lastFrameTime) lastFrameTime = ts;
+      const dt = Math.min(0.1, (ts - lastFrameTime) / 1000);
+      lastFrameTime = ts;
+
+      updateSimulation(dt);
+      renderCanvas();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      canvas = document.getElementById('simCanvas');
+      ctx = canvas.getContext('2d');
+      G = createInitialGame();
+      SIM = createFreshSim();
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
