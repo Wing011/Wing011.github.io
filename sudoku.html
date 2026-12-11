@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玩數獨｜Sonia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #F3EDE4;
+  --bg-alt:   #EBE3D8;
+  --card:     #FDFBF7;
+  --text:     #2D2926;
+  --text-mid: #6B6460;
+  --text-lt:  #9B9490;
+  --sage:     #7A8E7A;
+  --sage-dk:  #5F7360;
+  --sage-lt:  #C5D1C0;
+  --sage-bg:  #E8EDE5;
+  --warm:     #C2B4A2;
+  --warm-lt:  #DDD4C8;
+  --line:     #D8CFC3;
+  --clay:     #B09A84;
+  --ink:      #3A3530;
+  --error:    #C0564F;
+  --error-bg: #F8EDEB;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans TC', 'Helvetica Neue', sans-serif;
+  font-weight: 300;
+  line-height: 1.8;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a { color: var(--sage-dk); text-decoration: none; transition: color 0.15s; }
+a:hover { color: var(--ink); }
+
+.top-bar {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 24px;
+}
+.top-bar-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.back-link {
+  font-size: 13.5px;
+  color: var(--text-mid);
+  letter-spacing: 0.03em;
+}
+.back-link:hover { color: var(--ink); }
+.brand-mark {
+  font-family: 'Cormorant Garamond', 'Noto Serif TC', serif;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.page-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+}
+
+.main-feature-card {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 28px 28px 32px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+}
+
+.feature-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.feature-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.sdk-open-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sdk-open-actions {
+  display: flex;
+  gap: 8px;
+}
+.sdk-open-actions button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text-mid);
+  cursor: pointer;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.sdk-open-actions button:hover {
+  background: var(--bg-alt);
+  color: var(--ink);
+}
+
+.sdk-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 0;
+  width: 100%;
+  max-width: 378px;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+}
+
+.sdk-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--card);
+  border: 0.5px solid var(--line);
+  transition: background 0.12s;
+  color: var(--text);
+  user-select: none;
+}
+.sdk-cell:hover { background: var(--bg); }
+.sdk-cell.selected { background: var(--sage-lt); }
+.sdk-cell.fixed { color: var(--ink); font-weight: 600; cursor: default; }
+.sdk-cell.user-input { color: var(--sage-dk); font-weight: 500; }
+.sdk-cell.error { color: var(--error); background: var(--error-bg); }
+.sdk-cell.conflict-flash {
+  animation: conflictShake 0.4s ease;
+  color: var(--error);
+  background: var(--error-bg);
+}
+.sdk-cell.highlight { background: #EDE8DF; }
+.sdk-cell.same-num { background: #E0DBCF; }
+.sdk-cell.br3 { border-right: 2px solid var(--ink); }
+.sdk-cell.bb3 { border-bottom: 2px solid var(--ink); }
+
+@keyframes conflictShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+
+.sdk-numpad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 18px;
+  width: 100%;
+  max-width: 378px;
+}
+.sdk-numpad button {
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.sdk-numpad button:hover { background: var(--sage-lt); border-color: var(--sage); }
+.sdk-numpad button.erase {
+  font-family: 'Noto Sans TC', sans-serif;
+  font-size: 12.5px;
+  color: var(--text-mid);
+}
+.sdk-numpad button.completed {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.sdk-status {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-lt);
+  text-align: center;
+  min-height: 20px;
+  transition: color 0.2s;
+}
+
+.sdk-tip {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--text-lt);
+  text-align: center;
+}
+
+.site-footer {
+  text-align: center;
+  padding: 24px;
+  font-size: 12px;
+  color: var(--text-lt);
+  letter-spacing: 0.04em;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 520px) {
+  .page-wrap { padding: 20px 14px 48px; }
+  .main-feature-card { padding: 20px 16px 24px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="top-bar-inner">
+    <a class="back-link" href="index.html">← 回到 Sonia 首頁</a>
+    <span class="brand-mark">Sonia</span>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="main-feature-card" id="sudoku-widget">
+    <div class="feature-head">
+      <h1 class="feature-title">玩數獨</h1>
+      <div class="sdk-open-actions">
+        <button type="button" id="sdk-new">新遊戲</button>
+        <button type="button" id="sdk-check">檢查</button>
+      </div>
+    </div>
+    <div class="sdk-open-body">
+      <div class="sdk-grid" id="sdk-grid"></div>
+      <div class="sdk-numpad" id="sdk-numpad"></div>
+      <div class="sdk-status" id="sdk-status"></div>
+      <p class="sdk-tip">支援滑鼠點擊與鍵盤輸入（1–9 填入、方向鍵移動、Backspace 清除）</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">© 2026 Sonia · 安靜的思考</footer>
+
+<script>
+(function () {
+  var board, solution, fixed, selectedCell = null;
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function isValid(b, r, c, n) {
+    for (var i = 0; i < 9; i++) {
+      if (b[r][i] === n || b[i][c] === n) return false;
+    }
+    var br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (var i = 0; i < 3; i++)
+      for (var j = 0; j < 3; j++)
+        if (b[br + i][bc + j] === n) return false;
+    return true;
+  }
+
+  function solve(b) {
+    for (var r = 0; r < 9; r++)
+      for (var c = 0; c < 9; c++)
+        if (b[r][c] === 0) {
+          var nums = shuffle([1,2,3,4,5,6,7,8,9]);
+          for (var k = 0; k < nums.length; k++) {
+            if (isValid(b, r, c, nums[k])) {
+              b[r][c] = nums[k];
+              if (solve(b)) return true;
+              b[r][c] = 0;
+            }
+          }
+          return false;
+        }
+    return true;
+  }
+
+  function generate(clues) {
+    var b = [];
+    for (var i = 0; i < 9; i++) b.push([0,0,0,0,0,0,0,0,0]);
+    for (var box = 0; box < 9; box += 3) {
+      var nums = shuffle([1,2,3,4,5,6,7,8,9]);
+      var idx = 0;
+      for (var i = 0; i < 3; i++)
+        for (var j = 0; j < 3; j++)
+          b[box+i][box+j] = nums[idx++];
+    }
+    solve(b);
+    solution = b.map(function (r) { return r.slice(); });
+    board = b.map(function (r) { return r.slice(); });
+    fixed = [];
+    for (var i = 0; i < 9; i++) fixed.push([true,true,true,true,true,true,true,true,true]);
+    var toRemove = 81 - clues;
+    var positions = []; for (var i = 0; i < 81; i++) positions.push(i);
+    shuffle(positions);
+    for (var i = 0; i < positions.length && toRemove > 0; i++) {
+      var r = Math.floor(positions[i] / 9), c = positions[i] % 9;
+      board[r][c] = 0; fixed[r][c] = false; toRemove--;
+    }
+  }
+
+  function findConflicts(r, c, n) {
+    var conflicts = [];
+    if (n === 0) return conflicts;
+    for (var i = 0; i < 9; i++) {
+      if (i !== c && board[r][i] === n) conflicts.push({ r: r, c: i });
+      if (i !== r && board[i][c] === n) conflicts.push({ r: i, c: c });
+    }
+    var br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (var i = 0; i < 3; i++)
+      for (var j = 0; j < 3; j++) {
+        var cr = br + i, cc = bc + j;
+        if ((cr !== r || cc !== c) && board[cr][cc] === n) {
+          var already = false;
+          for (var k = 0; k < conflicts.length; k++) {
+            if (conflicts[k].r === cr && conflicts[k].c === cc) { already = true; break; }
+          }
+          if (!already) conflicts.push({ r: cr, c: cc });
+        }
+      }
+    return conflicts;
+  }
+
+  var gridEl = document.getElementById('sdk-grid');
+  var numpadEl = document.getElementById('sdk-numpad');
+  var statusEl = document.getElementById('sdk-status');
+
+  function buildGrid() {
+    gridEl.innerHTML = '';
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'sdk-cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        if (c === 2 || c === 5) cell.classList.add('br3');
+        if (r === 2 || r === 5) cell.classList.add('bb3');
+        if (fixed[r][c]) {
+          cell.classList.add('fixed');
+          cell.textContent = board[r][c];
+        } else if (board[r][c] !== 0) {
+          cell.classList.add('user-input');
+          cell.textContent = board[r][c];
+        }
+        (function (r, c) {
+          cell.addEventListener('click', function () { selectCell(r, c); });
+        })(r, c);
+        gridEl.appendChild(cell);
+      }
+    }
+  }
+
+  function buildNumpad() {
+    numpadEl.innerHTML = '';
+    for (var n = 1; n <= 9; n++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = n;
+      b.dataset.num = n;
+      (function (n) {
+        b.addEventListener('click', function () { placeNumber(n); });
+      })(n);
+      numpadEl.appendChild(b);
+    }
+    var eraseBtn = document.createElement('button');
+    eraseBtn.type = 'button';
+    eraseBtn.textContent = '清除';
+    eraseBtn.className = 'erase';
+    eraseBtn.addEventListener('click', function () { placeNumber(0); });
+    numpadEl.appendChild(eraseBtn);
+  }
+
+  function updateNumpadState() {
+    var counts = {};
+    for (var n = 1; n <= 9; n++) counts[n] = 0;
+    for (var r = 0; r < 9; r++)
+      for (var c = 0; c < 9; c++)
+        if (board[r][c] > 0) counts[board[r][c]]++;
+    var btns = numpadEl.querySelectorAll('button[data-num]');
+    for (var i = 0; i < btns.length; i++) {
+      var n = +btns[i].dataset.num;
+      if (counts[n] >= 9) btns[i].classList.add('completed');
+      else btns[i].classList.remove('completed');
+    }
+  }
+
+  function selectCell(r, c) {
+    selectedCell = { r: r, c: c };
+    updateHighlight();
+  }
+
+  function updateHighlight() {
+    var cells = gridEl.querySelectorAll('.sdk-cell');
+    for (var i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      cell.classList.remove('selected', 'highlight', 'error', 'conflict-flash', 'same-num');
+      var cr = +cell.dataset.r, cc = +cell.dataset.c;
+      if (selectedCell) {
+        if (cr === selectedCell.r && cc === selectedCell.c) {
+          cell.classList.add('selected');
+        } else if (cr === selectedCell.r || cc === selectedCell.c ||
+          (Math.floor(cr / 3) === Math.floor(selectedCell.r / 3) &&
+           Math.floor(cc / 3) === Math.floor(selectedCell.c / 3))) {
+          cell.classList.add('highlight');
+        }
+        var selVal = board[selectedCell.r][selectedCell.c];
+        if (selVal !== 0 && board[cr][cc] === selVal &&
+            !(cr === selectedCell.r && cc === selectedCell.c)) {
+          cell.classList.add('same-num');
+        }
+      }
+    }
+  }
+
+  function flashConflicts(conflictCells) {
+    for (var i = 0; i < conflictCells.length; i++) {
+      var idx = conflictCells[i].r * 9 + conflictCells[i].c;
+      var cell = gridEl.children[idx];
+      cell.classList.remove('conflict-flash');
+      void cell.offsetWidth;
+      cell.classList.add('conflict-flash');
+    }
+  }
+
+  function placeNumber(n) {
+    if (!selectedCell) return;
+    var r = selectedCell.r, c = selectedCell.c;
+    if (fixed[r][c]) return;
+
+    if (n !== 0) {
+      var conflicts = findConflicts(r, c, n);
+      if (conflicts.length > 0) {
+        flashConflicts(conflicts);
+        statusEl.textContent = '⚠ 此數字與同行、同列或同宮的數字重複！';
+        statusEl.style.color = 'var(--error)';
+        return;
+      }
+    }
+
+    board[r][c] = n;
+    var cell = gridEl.children[r * 9 + c];
+    cell.textContent = n === 0 ? '' : n;
+    cell.className = 'sdk-cell' +
+      ((c === 2 || c === 5) ? ' br3' : '') +
+      ((r === 2 || r === 5) ? ' bb3' : '') +
+      (n !== 0 ? ' user-input' : '');
+
+    updateHighlight();
+    updateNumpadState();
+    statusEl.textContent = '';
+    statusEl.style.color = '';
+
+    if (n !== 0) {
+      var filled = true;
+      for (var i = 0; i < 9; i++)
+        for (var j = 0; j < 9; j++)
+          if (board[i][j] === 0) filled = false;
+      if (filled) checkSolution();
+    }
+  }
+
+  function checkSolution() {
+    var correct = true;
+    var cells = gridEl.querySelectorAll('.sdk-cell');
+    for (var i = 0; i < cells.length; i++) {
+      var r = +cells[i].dataset.r, c = +cells[i].dataset.c;
+      if (board[r][c] !== solution[r][c]) {
+        cells[i].classList.add('error');
+        correct = false;
+      }
+    }
+    statusEl.textContent = correct ? '✓ 完美！所有數字都正確。' : '有些數字不太對，再想想看。';
+    statusEl.style.color = correct ? 'var(--sage-dk)' : 'var(--error)';
+  }
+
+  function newGame() {
+    generate(36);
+    selectedCell = null;
+    statusEl.textContent = '';
+    statusEl.style.color = '';
+    buildGrid();
+    updateNumpadState();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!selectedCell) return;
+    var activeTag = document.activeElement && document.activeElement.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+    var key = e.key;
+    if (key >= '1' && key <= '9') placeNumber(+key);
+    else if (key === 'Backspace' || key === 'Delete' || key === '0') placeNumber(0);
+    else if (key === 'ArrowUp' && selectedCell.r > 0) selectCell(selectedCell.r - 1, selectedCell.c);
+    else if (key === 'ArrowDown' && selectedCell.r < 8) selectCell(selectedCell.r + 1, selectedCell.c);
+    else if (key === 'ArrowLeft' && selectedCell.c > 0) selectCell(selectedCell.r, selectedCell.c - 1);
+    else if (key === 'ArrowRight' && selectedCell.c < 8) selectCell(selectedCell.r, selectedCell.c + 1);
+  });
+
+  document.getElementById('sdk-new').addEventListener('click', newGame);
+  document.getElementById('sdk-check').addEventListener('click', checkSolution);
+  buildNumpad();
+  newGame();
+})();
+</script>
+
+</body>
+</html>
