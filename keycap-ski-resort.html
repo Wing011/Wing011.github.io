@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指尖上的冬日雪場｜鍵帽裡的阿爾卑斯與午後光影 — Sonia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #F3EDE4;
+  --bg-alt:   #EBE3D8;
+  --card:     #FDFBF7;
+  --text:     #2D2926;
+  --text-mid: #6B6460;
+  --text-lt:  #9B9490;
+  --sage:     #7A8E7A;
+  --sage-dk:  #5F7360;
+  --sage-lt:  #C5D1C0;
+  --sage-bg:  #E8EDE5;
+  --warm:     #C2B4A2;
+  --warm-lt:  #DDD4C8;
+  --line:     #D8CFC3;
+  --ink:      #3A3530;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans TC', 'Helvetica Neue', sans-serif;
+  font-weight: 300;
+  line-height: 1.8;
+  min-height: 100vh;
+}
+
+a { color: var(--sage-dk); text-decoration: none; transition: color 0.15s; }
+a:hover { color: var(--ink); }
+
+.top-bar {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.top-bar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back-link {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-mid);
+  letter-spacing: 0.03em;
+}
+.back-link:hover { color: var(--sage-dk); }
+
+.brand-mark {
+  font-family: 'Cormorant Garamond', 'Noto Serif TC', serif;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.page-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+
+.hero-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 32px 36px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sage-dk);
+  background: var(--sage-bg);
+  padding: 3px 12px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+  letter-spacing: 0.04em;
+}
+
+.work-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: clamp(22px, 3.6vw, 30px);
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  margin-bottom: 8px;
+}
+
+.work-meta {
+  font-size: 13px;
+  color: var(--text-lt);
+  margin-bottom: 24px;
+  letter-spacing: 0.03em;
+}
+
+.video-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1C1917;
+  border: 1px solid var(--warm-lt);
+  box-shadow: 0 10px 30px rgba(45, 41, 38, 0.12);
+}
+
+.video-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.video-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bg-alt);
+}
+
+.tool-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.18s;
+  letter-spacing: 0.02em;
+}
+.btn:hover {
+  background: var(--sage-bg);
+  border-color: var(--sage-lt);
+  color: var(--sage-dk);
+}
+.btn.active {
+  background: var(--sage-dk);
+  border-color: var(--sage-dk);
+  color: #FDFBF7;
+}
+
+.video-hint {
+  font-size: 12.5px;
+  color: var(--text-lt);
+}
+
+.story-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px 36px;
+  margin-bottom: 28px;
+}
+
+.section-heading {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  letter-spacing: 0.04em;
+}
+
+.story-text {
+  font-size: 15px;
+  color: var(--text-mid);
+  line-height: 1.95;
+}
+.story-text p + p { margin-top: 12px; }
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.frame-item {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.frame-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+.frame-item img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+.frame-caption {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--text-mid);
+  line-height: 1.5;
+}
+.frame-caption strong {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 25, 23, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 999;
+  cursor: zoom-out;
+}
+.lightbox.open { display: flex; }
+.lightbox img {
+  max-width: min(1100px, 94vw);
+  max-height: 86vh;
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.site-footer {
+  text-align: center;
+  padding: 28px 24px 48px;
+  font-size: 13px;
+  color: var(--text-lt);
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 720px) {
+  .hero-card, .story-card { padding: 22px 20px; }
+  .gallery-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="top-bar-inner">
+    <a class="back-link" href="index.html">← 返回 Sonia 首頁</a>
+    <a class="brand-mark" href="index.html">Sonia</a>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="hero-card">
+    <span class="tag">AI 微距動畫</span>
+    <h1 class="work-title">指尖上的冬日雪場｜鍵帽裡的阿爾卑斯與午後光影</h1>
+    <div class="work-meta">2026 年 12 月 11 日　·　26 秒一鏡到底　·　Google Flow × Veo 3.1</div>
+
+    <div class="video-stage">
+      <video id="main-video" controls autoplay loop muted playsinline poster="keycap_ski_resort_keyframe.jpg">
+        <source src="keycap-ski-resort.mp4" type="video/mp4">
+        您的瀏覽器不支援影片播放。
+      </video>
+    </div>
+
+    <div class="video-toolbar">
+      <div class="tool-btns">
+        <button type="button" class="btn" id="btn-sound">🔊 開啟環境音</button>
+        <button type="button" class="btn" id="btn-replay">↺ 從頭播放</button>
+      </div>
+      <span class="video-hint">建議點擊開啟聲音，感受微縮雪坡與午後書房的靜謐氛圍</span>
+    </div>
+  </section>
+
+  <section class="story-card">
+    <h2 class="section-heading">作品筆記</h2>
+    <div class="story-text">
+      <p>
+        一顆靜置在胡桃木書桌上的透明機械鍵盤鍵帽，內部封裝著一座完整的微縮阿爾卑斯滑雪場。極細的銀色纜車索道斜向延伸、山腳木屋透出溫暖的橘黃微光、紅藍黃色雪服的小人們在雪坡上靈活地畫出 S 型滑痕，細雪在清澈的鍵帽空間中緩緩飄落。
+      </p>
+      <p>
+        午後窗外的暖金陽光穿透透明樹脂倒角，在深色胡桃木紋上投下明亮而細膩的焦散（Caustics）光斑。鏡頭從微距特寫出發，隨著滑雪小人一路滑抵木屋前，最後緩慢拉遠回到安靜的書桌全景，將整個冬日封存於方寸指尖之間。
+      </p>
+    </div>
+  </section>
+
+  <section class="story-card">
+    <h2 class="section-heading">分鏡關鍵影格（點擊可放大）</h2>
+    <div class="gallery-grid">
+      <figure class="frame-item" data-full="keycap_ski_resort_keyframe.jpg">
+        <img src="keycap_ski_resort_keyframe.jpg" alt="全景建立：胡桃木桌與透明樹脂鍵帽">
+        <figcaption class="frame-caption">
+          <strong>全景建立</strong>
+          胡桃木書桌、午後側光與晶透鍵帽全貌
+        </figcaption>
+      </figure>
+      <figure class="frame-item" data-full="shot2_macro_closeup.jpg">
+        <img src="shot2_macro_closeup.jpg" alt="微距推近特寫：纜車索道與滑雪小人">
+        <figcaption class="frame-caption">
+          <strong>微距特寫</strong>
+          銀色纜車索道、滑雪小人與細微飄雪
+        </figcaption>
+      </figure>
+      <figure class="frame-item" data-full="shot3_chalet_ending.jpg">
+        <img src="shot3_chalet_ending.jpg" alt="暖光收尾：阿爾卑斯木屋與焦散光斑">
+        <figcaption class="frame-caption">
+          <strong>暖光與焦散</strong>
+          發光小木屋與右下方胡桃木金黃焦散
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <img id="lightbox-img" src="" alt="放大預覽">
+</div>
+
+<footer class="site-footer">© 2026 Sonia · 安靜的思考</footer>
+
+<script>
+(function () {
+  var video = document.getElementById('main-video');
+  var btnSound = document.getElementById('btn-sound');
+  var btnReplay = document.getElementById('btn-replay');
+
+  function syncSoundBtn() {
+    if (!video || !btnSound) return;
+    if (video.muted) {
+      btnSound.textContent = '🔊 開啟環境音';
+      btnSound.classList.remove('active');
+    } else {
+      btnSound.textContent = '🔇 靜音';
+      btnSound.classList.add('active');
+    }
+  }
+
+  if (btnSound && video) {
+    btnSound.addEventListener('click', function () {
+      video.muted = !video.muted;
+      if (video.paused) video.play().catch(function () {});
+      syncSoundBtn();
+    });
+    video.addEventListener('volumechange', syncSoundBtn);
+  }
+
+  if (btnReplay && video) {
+    btnReplay.addEventListener('click', function () {
+      video.currentTime = 0;
+      video.play().catch(function () {});
+    });
+  }
+
+  var lightbox = document.getElementById('lightbox');
+  var lightboxImg = document.getElementById('lightbox-img');
+  var items = document.querySelectorAll('.frame-item');
+
+  items.forEach(function (item) {
+    item.addEventListener('click', function () {
+      var src = item.getAttribute('data-full');
+      if (!src) return;
+      lightboxImg.src = src;
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+    });
+  });
+
+  if (lightbox) {
+    lightbox.addEventListener('click', function () {
+      lightbox.classList.remove('open');
+      lightbox.setAttribute('aria-hidden', 'true');
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
