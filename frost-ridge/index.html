@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d1a24">
+<title>靈猴護行・霜骨嶺 — 16-bit 像素闖關</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="stageName" class="hidden"></div>
+  <div id="banner"></div>
+
+  <!-- 對話框 -->
+  <div id="dialog" class="hidden">
+    <canvas id="portrait" width="160" height="160"></canvas>
+    <div class="dbody">
+      <div id="dname"></div>
+      <div id="dtext"></div>
+    </div>
+    <div id="dnext">▼</div>
+  </div>
+
+  <!-- 手機虛擬搖桿 -->
+  <div id="controls" class="hidden">
+    <div id="stickZone"></div>
+    <div id="stickBase"><div id="stickKnob"></div></div>
+    <div id="btnB" class="btn"><span>棍</span></div>
+    <div id="btnA" class="btn"><span>跳</span></div>
+  </div>
+
+  <div id="topBtns" class="hidden">
+    <button id="btnPause" aria-label="暫停">❚❚</button>
+    <button id="btnMute" aria-label="音效">♪</button>
+  </div>
+
+  <!-- 標題畫面 -->
+  <div id="title" class="screen">
+    <div class="tsub">16-bit 像素闖關</div>
+    <h1>靈猴護行・霜骨嶺</h1>
+    <div class="tline">赤霄護送慧真法師　穿越霜骨嶺　三破霜骨妖</div>
+    <div class="menu">
+      <button class="pbtn" id="btnStart">開始護行</button>
+      <button class="pbtn alt hidden" id="btnContinue">繼續</button>
+    </div>
+    <div class="hint touch-only">左手拖曳搖桿移動　右手「跳」跳躍、「棍」揮流金棍</div>
+    <div class="hint key-only">← → 移動　Z／空白鍵 跳躍　X 揮流金棍　P 暫停</div>
+  </div>
+
+  <div id="pause" class="screen hidden">
+    <h2>暫停</h2>
+    <div class="menu">
+      <button class="pbtn" id="btnResume">繼續遊戲</button>
+      <button class="pbtn alt" id="btnRetry">重新挑戰本關</button>
+      <button class="pbtn alt" id="btnHome">回到標題</button>
+    </div>
+  </div>
+
+  <div id="clear" class="screen hidden">
+    <h2 id="clearTitle">過關！</h2>
+    <div id="clearStats" class="stats"></div>
+    <div class="menu"><button class="pbtn" id="btnNext">前往下一關</button></div>
+  </div>
+
+  <div id="gameover" class="screen hidden">
+    <h2>護行受阻</h2>
+    <div class="tline">勝敗乃兵家常事，赤霄請重新來過！</div>
+    <div class="menu">
+      <button class="pbtn" id="btnGoRetry">從本關重新開始</button>
+      <button class="pbtn alt" id="btnGoHome">回到標題</button>
+    </div>
+  </div>
+
+  <div id="ending" class="screen hidden">
+    <div class="tsub">護行一行抵達</div>
+    <h1>金霞古剎</h1>
+    <div id="endStats" class="stats"></div>
+    <div class="menu"><button class="pbtn" id="btnAgain">再玩一次</button></div>
+  </div>
+
+  <div id="rotate"><div class="phone"></div><p>請將手機橫放遊玩</p></div>
+  <div id="err" class="hidden"></div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/level.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
